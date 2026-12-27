@@ -1,4 +1,4 @@
-<!-- harness:start 1d9531eb3bd6f0e894ae84ffe448c24a8f22819582e5e90b3c4b10fe1b3209cd -->
+<!-- harness:start 686503c417ede16fc67b1b5ca6e254d13edda2cce82bca78b636fb04ebeb97cc -->
 # Shared instructions
 
 Use the relevant project skills for specialized work. If skill discovery is unavailable, read the matching `.claude/skills/harness-<topic>/SKILL.md`. Topics: architecture, observability, performance, git, refactoring, documentation.
@@ -495,11 +495,11 @@ Write project Markdown files in English.
 
 ## reply.language
 
-Use the requested language or the active user’s preferred language.
+Use the requested language or the active user's preferred language.
 
 ## reply.format
 
-Respect the requested format and the active user’s preferences for progress updates.
+Respect the requested format and the active user's preferences for progress updates.
 
 ## execution.boundaries
 
@@ -518,7 +518,7 @@ Scale checks to risk.
 
 ## checks.recovery
 
-Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user’s preferences.
+Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user's preferences.
 
 ## reply.summary
 

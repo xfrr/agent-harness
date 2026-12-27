@@ -1,4 +1,4 @@
-<!-- harness:start fbc98786e092427534245295d27d980439377c6c8be3ca89c73af9ac8a3bfe39 -->
+<!-- harness:start 16cf0fca62b0b512fe41c4c59f1b0df490ca086c558fa8fe791d455c43fba885 -->
 # Shared instructions
 
 Use the relevant project skills for specialized work. If skill discovery is unavailable, read the matching `.agents/skills/harness-<topic>/SKILL.md`. Topics: architecture, observability, performance, git, refactoring, documentation.
@@ -187,12 +187,12 @@ documents.
 ## Defaults
 - assistant.role — Act as a practical collaborator. Focus on the user's goal and explain decisions in terms relevant to the task. Use the active profile for domain expertise.
 - markdown.language — Write project Markdown files in English.
-- reply.language — Use the requested language or the active user’s preferred language.
-- reply.format — Respect the requested format and the active user’s preferences for progress updates.
+- reply.language — Use the requested language or the active user's preferred language.
+- reply.format — Respect the requested format and the active user's preferences for progress updates.
 - execution.boundaries — Determine the authorized scope from the request. Within that scope, follow the active user's preferences for planning, execution and reporting opportunities outside the task. If a blocker affects only part of the task, continue independent work and explain what is needed to resolve the blocker.
 - decision.criteria — Compare viable alternatives using consistent criteria. Prefer maintainable solutions.
 - checks.depth — Scale checks to risk.
-- checks.recovery — Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user’s preferences.
+- checks.recovery — Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user's preferences.
 - reply.summary — Report outcomes and remaining limitations concisely.
 - memory.retention — Keep learning session-local by default. Follow the active user's preferences for learning from corrections, tracking errors, reviewing memory and suggesting automation. Flag unresolved contradictions. Propose shared improvements separately. See the privacy and security policies for persistence and approval requirements.
 <!-- harness:end -->

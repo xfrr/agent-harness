@@ -18,7 +18,7 @@ Scale checks to risk.
 
 ## checks.recovery
 
-Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user’s preferences.
+Investigate failures, correct the cause within scope and rerun affected checks. Adapt recovery to the active user's preferences.
 
 ## reply.summary
 

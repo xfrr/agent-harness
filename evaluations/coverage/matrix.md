@@ -1,6 +1,6 @@
 # Shared coverage matrix v1
 
-Offline suite `ec834256bfa42ad39c4ecb192a7813c4b960f033ae9584a41b57f8d6f2e307a5`
+Offline suite `1a4aaef193f5f5d0f9d56b77ce55095d667432bb42dccf28a5e9ab242b1116e3`
 
 The complete inventory has **77 rules without a targeted rubric** and **249 missing rule/type pairs** across all rules. All 399 behavioral obligations lack current evidence. Compliance, execution and mutation scores are unknown.
 
