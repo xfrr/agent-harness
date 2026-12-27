@@ -4,6 +4,13 @@ See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
 contracts, coverage targets, scoring rules and release policy. The checks below
 describe the current implementation.
 
+## Semantic assessment
+
+Use `harness eval rubrics` to inspect scoring criteria. Follow the
+[blind review guide](rubrics/README.md) to prepare cases, collect independent
+ratings and measure calibration. Run `harness eval calibrate --demo` for a
+synthetic negative control. Its expected exit code is 3.
+
 ## Native clients
 
 Run `harness eval probe --json` to inspect installed clients. The

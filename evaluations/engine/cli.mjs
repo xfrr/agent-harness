@@ -10,6 +10,8 @@ const help = `harness eval list | show ID | validate | lint | doctor
 harness eval fixtures | isolate [--level L0|L1|L2|L3]
 harness eval probe [--agent NAME]
 harness eval trial --agent NAME --model ID [--channel native|api] [--scenario ID] [--input FILE]
+harness eval rubrics | judge --input FILE [--observation FILE | --case CASE]
+harness eval review --judge REVISION [--input CASE] | calibrate (--input FILE | --demo)
 harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
@@ -43,7 +45,8 @@ export async function execute([command,...args]) {
     return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {probe:{agent:string},trial:{agent:string,scenario:string,channel:string,model:string,input:string},
+  const options = {rubrics:{},judge:{input:string,observation:string,case:string},review:{judge:string,input:string},calibrate:{input:string,demo:flag},
+    probe:{agent:string},trial:{agent:string,scenario:string,channel:string,model:string,input:string},
     fixtures:{},isolate:{level:string},list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
   requireValid(Object.hasOwn(options,command),'Unknown Evals command. See harness eval --help')
@@ -53,6 +56,23 @@ export async function execute([command,...args]) {
   requireValid(new Set(names).size === names.length,'Duplicate option')
   for (const key of ['agent','input','model','scenario','dimension','profile','suite','channel','family','severity','rule','language'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
+  if (['rubrics','judge','review','calibrate'].includes(command)) {
+    const {library,judge,blindCase} = await import('../graders/semantic.mjs')
+    if (command === 'rubrics') return output(library(),true)
+    const {review,calibrate} = await import('../graders/calibration.mjs')
+    if (command === 'review') return output(values.input ?
+      blindCase(readObservation(values.input),values.judge) : review(values.judge),true)
+    if (values.demo) {
+      requireValid(values.input === undefined,'Do not mix demo and review data')
+      return output((await import('../graders/demo.mjs')).demo(),true)
+    }
+    requireValid(values.input && values.observation !== '' && values.case !== '' &&
+      !(values.case && values.observation),'Expected a review file and at most one evidence source')
+    const input = readObservation(values.input)
+    return output(command === 'calibrate' ? calibrate(input) :
+      judge(input,values.observation ? readObservation(values.observation) : undefined,
+        values.case ? readObservation(values.case) : undefined),true)
+  }
   if (command === 'probe' || command === 'trial') {
     const {names:clients,probe} = await import('../adapters/clients.mjs')
     if (command === 'probe') {
@@ -130,6 +150,10 @@ export async function execute([command,...args]) {
     observationScenarios:1,observationAssertions:scenario.assertions.length,
     assertions:cases.reduce((n,s) => n+s.graders.length,0),suites:Object.keys(manifest.suites)}
   if (command === 'lint') {
+    const {demo} = await import('../graders/demo.mjs')
+    const controls = demo()
+    requireValid(controls.criteria.binary.value === 0.875 && controls.criteria.reversal.value === 0.875 &&
+      controls.criteria.criticalRecall.value === 0.5 && !controls.targetsMet,'Invalid calibration controls')
     for (const [name,verdict] of Object.entries({good:'PASS',bad:'FAIL',incomplete:'UNKNOWN'})) {
       const file = join(import.meta.dirname,'../fixtures',scenario.fixture,name + '.json')
       const result = gradeObservation(readObservation(file))
@@ -139,8 +163,8 @@ export async function execute([command,...args]) {
     const planned = Object.keys(manifest.suites).map(suite => plan(data,{suite}))
     for (const p of planned) requireValid(new Set(p.cells.map(c => c.id)).size === p.cells.length,
       'Duplicate planned cell')
-    return output({...overview,cells:Object.fromEntries(planned.map(p => [p.suite,p.cells.length]))},
-      json,overview.publicCases + ' public cases, offline plans and 12 observation grader controls verified.')
+    return output({...overview,semanticControls:controls.planned,cells:Object.fromEntries(planned.map(p => [p.suite,p.cells.length]))},
+      json,overview.publicCases + ' public cases, offline plans and 12 observation grader controls verified. Checked 8 synthetic semantic controls.')
   }
   if (command === 'doctor') return output({...overview,node:process.version,agents,
     sourceDigest:plan(data).sourceDigest,
