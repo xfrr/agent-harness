@@ -80,3 +80,8 @@ flags select private reference data. No memory scope is opened by default.
 
 Use `harness session --help` and the [session guide](../docs/sessions.md) for
 private hook and MCP configuration, start, staged observations and completion.
+
+## Integration management
+
+[Manage hooks and MCP](../docs/integrations.md) with install, update,
+doctor --integrations, uninstall and restore. Use --dry-run before writes.

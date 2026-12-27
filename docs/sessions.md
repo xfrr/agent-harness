@@ -24,6 +24,10 @@ works independently of which events a client supports.
 
 ## Set up one workspace
 
+Use the [integration manager](integrations.md) for automatic installation and
+restoration. The steps below describe manual integration as an alternative.
+Choose one method per client to avoid duplicate registrations.
+
 Use a trusted installation with a stable path to Node and the harness.
 Initialize the project scope once. From the consumer root run these commands
 using the installed binary or an absolute path to cli/harness.mjs.

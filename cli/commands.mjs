@@ -21,6 +21,7 @@ const help = `harness detect | compose | explain <id> | conflicts
   --json           Structured output
 harness memory --help
 harness session --help
+harness install | update | uninstall | restore | doctor --integrations [--agent NAME] [--dry-run]
 harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME

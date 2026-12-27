@@ -69,3 +69,10 @@ skill selection, restriction checks and measured client observations.
 See [session integration](docs/sessions.md) for private lifecycle hooks, the
 read-only MCP server and CLI fallback. Run `./cli/harness.mjs session --help`.
 Configuration is opt-in and separate from shared project sync.
+
+## Installation and maintenance
+
+See [private integration management](docs/integrations.md) for automatic CLI
+detection, previews, installation, updates, diagnostics, undo and removal.
+Use `harness install --help` and `harness doctor --integrations`. Keep shared
+instruction sync separate from private client configuration.

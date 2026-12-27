@@ -3,7 +3,7 @@ import { join, isAbsolute, resolve } from 'node:path'
 
 export const adapters = {
   codex: { skills:'.agents/skills', project:'AGENTS.md', user:'AGENTS.md', env:'CODEX_HOME', dir:'.codex' },
-  cursor: { skills:'.agents/skills', goRule:'.cursor/rules/harness-go.mdc', project:'AGENTS.md', manual:'Cursor User Rules' },
+  cursor: { dir:'.cursor', skills:'.agents/skills', goRule:'.cursor/rules/harness-go.mdc', project:'AGENTS.md', manual:'Cursor User Rules' },
   claude: { skills:'.claude/skills', goRule:'.claude/rules/harness-go.md', project:'CLAUDE.md', user:'CLAUDE.md', env:'CLAUDE_CONFIG_DIR', dir:'.claude' },
   gemini: { skills:'.agents/skills', project:'GEMINI.md', user:'GEMINI.md', env:'GEMINI_CLI_HOME', dir:'.gemini' },
   copilot: { skills:'.agents/skills', goRule:'.github/instructions/harness-go.instructions.md', project:'.github/copilot-instructions.md', user:'copilot-instructions.md',

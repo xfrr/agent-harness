@@ -1,0 +1,178 @@
+import { parseArgs, isDeepStrictEqual as equal } from 'node:util'
+import { realpathSync, accessSync, constants, lstatSync } from 'node:fs'
+import { join, delimiter, isAbsolute, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { adapters } from '../adapters/index.mjs'
+import { destinations, patchJSON, patchToml } from '../adapters/integrations.mjs'
+import { configuration } from '../adapters/session.mjs'
+import { digest, integrationId, store } from './memory/store.mjs'
+import { records } from './memory/records.mjs'
+import { inspect, commit } from './integration-files.mjs'
+
+const help = `harness install | update | uninstall | restore | doctor --integrations
+  --project DIR                 Initialized project (default current directory)
+  --agent NAME                  codex, claude, gemini, cursor, copilot
+  --only hooks|mcp              Select a component (restore undoes one agent transaction)
+  --budget N                    Context limit for install or update
+  --include-personal | --project-only
+  --dry-run                     Preview changes
+  --json                        Machine-readable diagnostics`
+const kinds = ['hooks','mcp']
+const binaries = {codex:['codex'],claude:['claude'],gemini:['gemini'],cursor:['cursor-agent','agent','cursor'],copilot:['copilot']}
+function detect(agent,project,version) {
+  for (const name of binaries[agent]) for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    if (!isAbsolute(dir)) continue
+    try {
+      const file = realpathSync(join(dir,name))
+      if (name === 'agent' && !file.toLowerCase().includes('cursor')) continue
+      if (file.startsWith(project + '/') || !lstatSync(file).isFile()) continue
+      accessSync(file,constants.X_OK)
+      if (!version) return {binary:name}
+      const r = spawnSync(file,['--version'],{cwd:'/',timeout:3000,maxBuffer:16384,encoding:'utf8'})
+      const found = r.status === 0 && r.stdout.match(/\b\d+\.\d+\.\d+(?:-[\w.]+)?/)?.[0]
+      return {binary:name,version:found || 'unknown'}
+    } catch { /* Continue through PATH. */ }
+  }
+  return {binary:null}
+}
+
+function receipt(text) {
+  const {checksum,...data} = JSON.parse(text)
+  if (checksum !== digest(data)) throw Error('modified receipt')
+  return data
+}
+
+function plan(agent,op,v,scope) {
+  const paths = destinations(agent)
+  const {project,binding} = scope
+  const state = inspect(paths.state,project,true)
+  if (inspect(paths.state + '.pending',project,true).text !== null) throw Error('pending transaction')
+  let saved = state.text === null ? {version:1,binding,agent,current:{},files:{}} : receipt(state.text)
+  if (saved.version !== 1 || saved.agent !== agent) throw Error('modified receipt')
+  if (saved.binding !== binding) {
+    if (op !== 'install' || Object.keys(saved.current).length) throw Error('different identity or project')
+    saved = {version:1,binding,agent,current:{},files:{}}
+  }
+  const current = saved.current
+  const files = structuredClone(saved.files)
+  const selected = v.only ? [v.only] : kinds
+  const target = {...current}
+  if (op === 'restore') {
+    if (!saved.previous) throw Error('no backup')
+    for (const kind of kinds) target[kind] = saved.previous[kind]
+  } else for (const kind of selected) {
+    const prior = current[kind]
+    if (op === 'uninstall') { delete target[kind]; continue }
+    if (!prior && op !== 'install') continue
+    const budget = v.budget ?? prior?.budget ?? '384'
+    const personal = v['include-personal'] || (!v['project-only'] && !!prior?.personal)
+    const fragment = configuration(agent,kind,scope,budget,personal)
+    target[kind] = {budget,personal,fragment}
+    if (op === 'install' && prior && !equal(prior,target[kind])) throw Error('Use update')
+  }
+  for (const kind of kinds) if (!target[kind]) delete target[kind]
+  if (op !== 'uninstall' && Object.values(target).some(entry => entry.personal))
+    records(store({personal:true},'read'),true)
+  const grouped = new Map()
+  for (const kind of kinds) {
+    if (!current[kind] && !target[kind]) continue
+    const file = paths[kind]
+    if (!grouped.has(file)) grouped.set(file,[])
+    grouped.get(file).push({kind,from:current[kind]?.fragment,to:target[kind]?.fragment})
+  }
+  const changes = []
+  for (const [file,edits] of grouped) {
+    const entry = inspect(file,project)
+    const id = file === paths.hooks ? 'hooks' : 'mcp'
+    const meta = files[id] ??= {created:entry.text === null,parents:[]}
+    let next
+    try {
+      next = file.endsWith('.toml') ? patchToml(entry.text,edits[0].from,edits[0].to,meta) :
+        patchJSON(entry.text,agent,project,edits,meta)
+    } catch { throw Error('invalid, unmanaged or edited ' + edits.map(e => e.kind).join('+')) }
+    if (entry.text !== next) changes.push({...entry,next})
+    if (!edits.some(e => e.to)) delete files[id]
+  }
+  const next = {version:1,binding,agent,current:target,previous:current,files}
+  state.next = JSON.stringify({...next,checksum:digest(next)})
+  const present = selected.filter(kind => current[kind])
+  const missing = !present.length && ['doctor','update'].includes(op)
+  const settings = Object.entries(target).map(([kind,c]) => kind + '=' + c.budget + (c.personal ? '+personal' : ''))
+  return {state,changes,missing,settings:settings.join(' '),components:Object.keys(target),changed:changes.length > 0 || !equal(current,target)}
+}
+
+export function integrations([op,...args]) {
+  const string = {type:'string'}, flag = {type:'boolean'}
+  const {values:v} = parseArgs({args,options:{agent:string,only:string,project:string,budget:string,
+    integrations:flag,'dry-run':flag,'include-personal':flag,'project-only':flag,json:flag,help:flag}})
+  if (v.help) { console.log(help); return 0 }
+  if ((v.agent !== undefined && !Object.hasOwn(adapters,v.agent)) ||
+      (v.only !== undefined && (!kinds.includes(v.only) || op === 'restore')) ||
+      (v.budget !== undefined && (!/^[1-9][0-9]*$/.test(v.budget) || Number(v.budget)>2048)) ||
+      (v['include-personal'] && v['project-only']) ||
+      (!['install','update'].includes(op) && (v.budget !== undefined || v['include-personal'] || v['project-only'])))
+    throw Error(help)
+  const dir = resolve(v.project ?? '.')
+  if (!lstatSync(dir).isDirectory()) throw Error('Expected project directory')
+  const project = realpathSync(dir)
+  const report = [], plans = []
+  let failed = false, drift = false
+  for (const agent of v.agent ? [v.agent] : Object.keys(adapters)) {
+    const probe = detect(agent,project,op === 'doctor')
+    let step = 'private destination'
+    try {
+      if (!v.agent) {
+        const managedOnly = ['restore','uninstall','update'].includes(op)
+        if ((managedOnly || (!probe.binary && op === 'doctor')) &&
+            inspect(destinations(agent).state,project,true).text === null) {
+          report.push({agent,...probe,status:probe.binary ? 'not managed' : 'not detected'})
+          continue
+        }
+        if (!probe.binary && op === 'install') {
+          report.push({agent,...probe,status:'not detected'})
+          continue
+        }
+      }
+      step = 'project memory or identity unavailable'
+      const scope = {project,binding:integrationId({project})}
+      if (op !== 'uninstall') records(store(scope,'read'),false)
+      step = 'private state or destination unavailable'
+      const p = plan(agent,op,v,scope)
+      let status = p.changed ? op : 'up to date'
+      if (p.missing) status = 'not installed'
+      else if (op === 'doctor') {
+        if (p.changed) status = 'outdated'
+        else if (!probe.binary) status = 'client missing'
+        else if (probe.version === 'unknown') status = 'version unavailable'
+        else if (process.env.HARNESS_SESSION_PROJECT !== undefined) {
+          step = 'invalid launch project'
+          const launch = process.env.HARNESS_SESSION_PROJECT
+          if (!isAbsolute(launch) || realpathSync(launch) !== project) status = 'launch mismatch'
+        }
+      }
+      if (p.changed) plans.push(p)
+      if (p.missing || (op === 'doctor' && status !== 'up to date')) drift = true
+      report.push({agent,...probe,status,components:p.components,settings:p.settings})
+    } catch (error) {
+      failed = true
+      const known = /^(pending transaction|modified receipt|different identity or project|no backup|Use update|invalid, unmanaged or edited (hooks|mcp|hooks\+mcp))$/
+      report.push({agent,...probe,status:'blocked',reason:known.test(error.message) ? error.message : step})
+    }
+  }
+  const preview = op === 'doctor' || !!v['dry-run']
+  if (!failed && !preview && plans.length) {
+    try { commit(plans,project) }
+    catch (error) {
+      failed = true
+      report.push({status:'transaction failed',reason:error.message.startsWith('Write failed') ? 'rolled back' : 'inspect journals'})
+    }
+  }
+  if (v.json) console.log(JSON.stringify({preview,failed,report}))
+  else {
+    console.table(report)
+    if (failed) console.error('Integration operation blocked. Check the report.')
+    else if (preview) console.log('Read only')
+  }
+  if (failed) return 2
+  return drift || report.every(r => r.status === 'not detected') ? 1 : 0
+}

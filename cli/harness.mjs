@@ -38,6 +38,9 @@ try {
       process.exitCode = (await import('./native.mjs')).runNative([cmd,'--project',dir])
     else main(args)
   }
+  else if (['install','update','uninstall','restore'].includes(args[0]) ||
+      (args[0] === 'doctor' && args.includes('--integrations')))
+    process.exitCode = (await import('./integrations.mjs')).integrations(args)
   else if (['sync','check','doctor','init','export'].includes(args[0]))
     process.exitCode = (await import('./native.mjs')).runNative(args)
   else if (args[0] === 'session')
