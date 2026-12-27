@@ -25,6 +25,53 @@ changing profiles or adding or removing technology markers. Clients can discover
 committed skills without installing the harness. Reload the workspace or start a
 new session after changing generated files.
 
+## Review and repair generated instructions
+
+Start with `harness sync --diff`. This read-only preview shows current lines
+with `-` and proposed lines with `+`. Line numbers for shared files are
+relative to the managed block. Keep the output private if you suspect someone
+pasted sensitive text into a block. Exit 0 means current, 1 means pending
+changes and 2 means an integrity failure or command error.
+
+A quote substitution, a wrapped line or a line-ending conversion can change
+the SHA-256 digest. The typography hint is approximate. Normal sync and check
+still reject every digest mismatch.
+
+Review the diff and save any intentional edits in the rule sources first.
+To discard edits inside a managed block or a generated skill or scoped rule,
+use the following sequence. Omit the agent filter to cover all project targets.
+
+```sh
+harness sync --agent codex --diff
+harness sync --agent codex --repair --dry-run
+harness sync --agent codex --repair
+harness check --agent codex
+```
+
+Repair also applies ordinary pending updates in the selection. It restores an
+edited target only when the stored digest matches the freshly generated
+content. It never signs the edited text. A digest checks consistency and
+cannot authenticate the origin of a file. Text outside shared blocks stays
+intact. If markers are damaged or ambiguous, or the source has changed since
+the last generation, recover the original block from a trusted revision and
+run sync again. Keep pruning separate. Personal destinations and the legacy
+copy command do not support these options.
+
+## Protect files from automatic formatting
+
+Run `harness sync --protect-format --diff` to preview exclusions, then
+`harness sync --protect-format` to sync and append exact root-relative file
+paths to the project's [Prettier ignore file](https://prettier.io/docs/ignore).
+Commit `.prettierignore` with the generated files. The exclusion covers each
+whole file, including manual notes outside a block. Use `--agent NAME` to limit
+the selection. Existing comments and patterns stay in place. Review any
+negation patterns, repeat the command after adding new targets and remove
+obsolete entries manually after pruning.
+
+This works with formatters that honor the project's `.prettierignore`.
+Configure other editor actions and hooks separately. Use `harness check` in
+CI to catch changes from any source.
+
 ## Compact AGENTS.md
 
 This checkout enables `compactAgents: true` in `.harness/config.yaml`. The

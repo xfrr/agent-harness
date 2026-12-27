@@ -30,7 +30,7 @@ harness session --help
 harness eval --help (optional source checkout)
 harness install | update | uninstall | restore | doctor --integrations [--multi] [--agent NAME] [--dry-run]
 harness init [--progressive | --hybrid] [--project DIR]
-harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
+harness sync [--diff | --repair | --prune] [--protect-format] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME
 Agents: codex, cursor, claude, gemini, copilot
 Legacy copy: harness sync|check <directory>`

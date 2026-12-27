@@ -97,6 +97,9 @@ harness sync
 harness check
 ```
 
+If sync reports an edited block, inspect `harness sync --diff` before using
+`harness sync --repair`. See [repair and formatter protection](docs/native-loading.md#review-and-repair-generated-instructions).
+
 `explain` shows where the rule came from. Commit `.harness/project.md` with the updated files. Whenever the rule changes, edit that source and sync again. Harness writes instructions. Your agent decides when to run commands, and your CI should enforce required checks.
 
 See the [example project](examples/project/.harness/project.md), [rule format](docs/front-matter.md) and [priority rules](docs/composition.md#inputs-and-priority).

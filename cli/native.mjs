@@ -1,13 +1,14 @@
 import { privateRoot } from './runtime.mjs'
 import { parseArgs } from 'node:util'
-import { dirname, join, resolve, parse as pathInfo, sep } from 'node:path'
+import { dirname, join, relative, resolve, parse as pathInfo, sep } from 'node:path'
 import { lstatSync, mkdirSync, writeFileSync, readdirSync, unlinkSync, statSync, realpathSync } from 'node:fs'
 import { parse } from 'yaml'
 import { distribution, owned } from '../adapters/progressive.mjs'
 import { adapters, userRoot } from '../adapters/index.mjs'
 import { compose, read as input } from './engine.mjs'
 import { instructions } from './metadata.mjs'
-import { read, merge } from './blocks.mjs'
+import { read, inspectBlock, inspectGenerated, integrityError } from './blocks.mjs'
+import { showDiff, protectFormat } from './sync-review.mjs'
 
 const root = resolve(import.meta.dirname,'..')
 const manifest = () => parse(input(root,'harness.yaml'))
@@ -73,27 +74,43 @@ function staleFiles(dir,names,files) {
   }
 }
 
-function apply(files,cmd,dry,user,prune,log) {
+function apply(files,cmd,options,log) {
+  const {user,prune,diff,repair} = options
   const changes = []
-  for (const [file,{body,generated,remove}] of files) {
+  let invalid = false
+  for (const [file,{body,generated,remove,ignore}] of files) {
     directory(dirname(file))
     const old = read(file)
-    if ((generated || remove) && old !== null && !owned(old))
-      throw Error('Unmanaged or edited native file: ' + file)
-    if (old?.includes('<!-- harness:start') && old.includes(user ? '# Shared instructions' : '# Personal preferences'))
+    if (!ignore && old?.includes('<!-- harness:start') && old.includes(user ? '# Shared instructions' : '# Personal preferences'))
       throw Error('Refusing to switch the audience of a managed block')
-    let next
-    if (remove) next = null
-    else if (generated) next = body
-    else if (cmd === 'init') next = old ?? body
-    else next = merge(old ?? '',body,file)
+    let result
+    if (ignore) result = {next:protectFormat(ignore,files,old ?? '')}
+    else if (remove) {
+      if (!owned(old ?? '')) throw Error('Unmanaged or edited native file: ' + file)
+      result = {next:null}
+    } else if (generated) {
+      result = old === null || owned(old) ? {next:body} : inspectGenerated(old,body,file)
+    } else if (cmd === 'init') result = {next:old ?? body}
+    else result = inspectBlock(old ?? '',body,file)
+    const {next,issue,repairable} = result
+    if (issue) {
+      if (user) throw Error('Edited personal block. Restore it before syncing: ' + file)
+      if (diff) {
+        invalid = true
+        log(integrityError(file,result).message)
+      } else if (!repair || !repairable) throw integrityError(file,result)
+      else log('Repair',file,issue)
+    }
+    if (diff && old !== next)
+      showDiff(relative(resolve(options.project ?? '.'),file),result.before ?? old ?? '',result.after ?? next ?? '',log)
     if (old !== next) changes.push({file,old,next})
     if (cmd === 'doctor' || old !== next)
       log(remove ? 'Obsolete' : old === next ? 'OK' : old === null ? 'Missing' : 'Changed',file)
   }
   if (!changes.length) log('Up to date')
   if (['check','doctor'].includes(cmd)) return changes.length ? 1 : 0
-  if (dry) return 0
+  if (diff) return invalid ? 2 : changes.length ? 1 : 0
+  if (options['dry-run']) return 0
   if (!prune && changes.some(change => change.next === null))
     throw Error('Obsolete generated files. Review --dry-run before sync --prune.')
   for (const {file,old,next} of changes) {
@@ -101,6 +118,7 @@ function apply(files,cmd,dry,user,prune,log) {
     if (read(file) !== old) throw Error('File changed during sync: ' + file)
     if (next === null) unlinkSync(file)
     else writeFileSync(file,next,{flag:old === null ? 'wx' : 'w',mode:user ? 0o600 : 0o644})
+    if (read(file) !== next) throw Error('Sync verification failed: ' + file)
     log(next === null ? 'Removed' : 'Updated',file)
   }
   return 0
@@ -108,13 +126,17 @@ function apply(files,cmd,dry,user,prune,log) {
 
 export function runNative([cmd,...args],log = console.log) {
   const {values:v} = parseArgs({args,options:{
+    diff:{type:'boolean'}, repair:{type:'boolean'}, 'protect-format':{type:'boolean'},
     hybrid:{type:'boolean'}, progressive:{type:'boolean'}, prune:{type:'boolean'}, project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
     'dry-run':{type:'boolean'}, help:{type:'boolean'}
   }})
   if (v.help) {
-    console.log('doctor --all [--project DIR] [--agent NAME] [--json] | doctor --integrations\ninit [--project DIR] [--progressive | --hybrid] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
+    console.log('doctor --all [--project DIR] [--agent NAME] [--json] | doctor --integrations\ninit [--project DIR] [--progressive | --hybrid] | sync [--diff | --repair | --prune] [--protect-format] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.\nProject sync only: --diff previews changes, --repair restores verified targets, --protect-format adds Prettier exclusions.')
     return 0
   }
+  if ((v.diff || v.repair || v['protect-format']) && (cmd !== 'sync' || v.user))
+    throw Error('Use --diff, --repair and --protect-format with project sync only')
+  if (v.repair && (v.prune || v.diff)) throw Error('Review --diff separately before --repair. Do not combine repair and prune.')
   if (v.hybrid && (cmd !== 'init' || v.progressive)) throw Error('Use --hybrid with init only and without --progressive')
   if (v.progressive && cmd !== 'init') throw Error('Use --progressive with init only')
   if (v.prune && (cmd !== 'sync' || v.user)) throw Error('Use --prune with project sync only')
@@ -158,7 +180,8 @@ export function runNative([cmd,...args],log = console.log) {
         files.set(file,{body,generated:!base.has(path)})
       }
       staleFiles(dir,names,files)
+      if (v['protect-format']) files.set(join(dir,'.prettierignore'),{ignore:dir})
     }
   }
-  return apply(files,cmd,dry,v.user,v.prune,log)
+  return apply(files,cmd,v,log)
 }

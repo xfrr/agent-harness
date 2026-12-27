@@ -1,0 +1,16 @@
+/.agents/skills/harness-architecture/SKILL.md
+/.agents/skills/harness-documentation/SKILL.md
+/.agents/skills/harness-git/SKILL.md
+/.agents/skills/harness-observability/SKILL.md
+/.agents/skills/harness-performance/SKILL.md
+/.agents/skills/harness-refactoring/SKILL.md
+/.claude/skills/harness-architecture/SKILL.md
+/.claude/skills/harness-documentation/SKILL.md
+/.claude/skills/harness-git/SKILL.md
+/.claude/skills/harness-observability/SKILL.md
+/.claude/skills/harness-performance/SKILL.md
+/.claude/skills/harness-refactoring/SKILL.md
+/.github/copilot-instructions.md
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
