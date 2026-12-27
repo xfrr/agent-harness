@@ -23,6 +23,7 @@
     "test": "node --test evaluations/*.test.mjs cli/*.test.mjs",
     "validate": "node cli/validate.mjs",
     "harness": "node cli/harness.mjs",
+    "eval:coverage": "node evaluations/coverage/report.mjs",
     "evaluate": "node evaluations/evaluate.mjs",
     "budget": "node evaluations/check-budget.mjs"
   },

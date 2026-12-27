@@ -4,6 +4,13 @@ See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
 contracts, coverage targets, scoring rules and release policy. The checks below
 describe the current implementation.
 
+## Shared rule coverage
+
+Open the [traceability matrix](coverage/matrix.md) or run
+`npm run --silent eval:coverage -- --uncovered` to list rules without a targeted
+rubric. The [measurement guide](coverage/README.md) explains the frozen baseline,
+structural checks and missing behavioral evidence.
+
 ## Composition acceptance cases
 
 After `npm ci`, run `node --test evaluations/composition.test.mjs` from the harness root.

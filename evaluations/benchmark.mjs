@@ -54,7 +54,7 @@ function inspect({files},agent,mode,scenario,expected,restrictions,count) {
   return {skills,initial,total:initial + loaded.reduce((sum,text) => sum + count(text),0)}
 }
 
-export function benchmark(destination) {
+export function benchmark(destination, observer) {
   const root = destination ?? mkdtempSync(join(tmpdir(),'harness-eval-'))
   const cache = new Map()
   const count = text => {
@@ -72,6 +72,7 @@ export function benchmark(destination) {
         hash.update(JSON.stringify([...pair[mode].files]))
       }
       verifyContract(pair.full.plan)
+      observer?.artifacts(kind, pair)
       const restrictions = pair.full.plan.rules.filter(r => r.strategy === 'restrict')
       if (restrictions.map(r => r.id).sort().join() !== required.join())
         throw Error('Every restriction needs a scenario')
@@ -85,6 +86,7 @@ export function benchmark(destination) {
             row[mode] = inspect(pair[mode],agent,mode,scenario,expected.rules,restrictions,count)
           rows.push(row)
         }
+        observer?.verified(scenario.id, expected.rules.map(rule => rule.id))
       }
     }
     return {suite:hash.digest('hex'),encoding:'o200k_base',required,scenarios,rows,regressions:regressions(rows)}
