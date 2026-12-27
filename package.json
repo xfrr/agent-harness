@@ -13,6 +13,7 @@
     "integrations": 1
   },
   "scripts": {
+    "release:plan": "node scripts/version.mjs",
     "release": "node scripts/release.mjs",
     "install:cli": "node cli/link.mjs",
     "uninstall:cli": "node cli/link.mjs --remove",

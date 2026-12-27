@@ -5,11 +5,15 @@ import { lstatSync, readFileSync, readdirSync, mkdirSync, mkdtempSync, realpathS
   writeFileSync, renameSync, unlinkSync, rmSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
+import { releases, repository, withRelease } from './github.mjs'
 import { root, prefix } from './runtime.mjs'
 import { compare, compatible, stable } from './semver.mjs'
 
 const help = `harness self install FILE --sha256 HEX --prefix DIR [--apply]
 harness self update FILE --sha256 HEX [--apply]
+harness self check [--repo OWNER/NAME] [--json]
+harness self install --repo OWNER/NAME --tag vX.Y.Z --prefix DIR [--apply]
+harness self update [--repo OWNER/NAME] --tag vX.Y.Z [--apply]
 harness self rollback [--apply]
 harness self status
 Updates and rollback use the installed CLI. Preview is the default.`
@@ -77,13 +81,46 @@ function installed(home,record) {
   return dir
 }
 
+export function available(current,tags) {
+  const versions = tags.flatMap(tag => {
+    if (typeof tag !== 'string' || !tag.startsWith('v')) return []
+    try { stable(tag.slice(1)); return [tag.slice(1)] } catch { return [] }
+  }).sort((a,b) => compare(b,a))
+  const latest = versions[0] ?? null
+  const update = versions.find(v => compare(v,current) > 0 && compatible(v,current)) ?? null
+  return {current,latest,update}
+}
+
 export function manageRelease(args) {
   const flag = {type:'boolean'}, string = {type:'string'}
   const {values:v,positionals:p} = parseArgs({args,allowPositionals:true,options:{
-    help:flag,apply:flag,'dry-run':flag,prefix:string,sha256:string}})
+    repo:string,tag:string,json:flag,help:flag,apply:flag,'dry-run':flag,prefix:string,sha256:string}})
   if (v.help) return console.log(help)
   const [op,file] = p
   const install = op === 'install', archive = install || op === 'update'
+  if (op === 'check') {
+    check(p.length === 1 && Object.keys(v).every(key => ['json','repo'].includes(key)),help)
+    const pkg = metadata(root)
+    const repo = repository(v.repo ?? pkg.releaseRepository)
+    const report = {repo,...available(pkg.version,releases(repo))}
+    if (v.json) console.log(JSON.stringify(report))
+    else {
+      console.table([report])
+      if (!report.update) console.log('No newer compatible stable version found.')
+      else if (prefix) console.log('Preview with harness self update --repo ' + repo + ' --tag v' + report.update)
+      else console.log('Development checkout. Use self install to create a standalone installation.')
+    }
+    return
+  }
+  if (v.tag !== undefined) {
+    check(archive && p.length === 1 && v.sha256 === undefined && !v.json &&
+      install === (v.prefix !== undefined) && !(v.apply && v['dry-run']),help)
+    if (!install) check(prefix,'Run updates from a standalone installation')
+    const repo = repository(v.repo ?? metadata(root).releaseRepository)
+    return withRelease(repo,v.tag,(path,digest) => manageRelease([op,path,'--sha256',digest,
+      ...(install ? ['--prefix',v.prefix] : []),...(v.apply ? ['--apply'] : [])]))
+  }
+  check(v.repo === undefined && !v.json,help)
   check(['install','update','rollback','status'].includes(op) && p.length === (archive ? 2 : 1) &&
     install === (v.prefix !== undefined) && archive === (v.sha256 !== undefined) &&
     !(v.apply && (v['dry-run'] || op === 'status')),help)

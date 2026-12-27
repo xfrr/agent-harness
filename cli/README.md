@@ -12,6 +12,9 @@ binary when installed. No global installation is needed.
 See [setup](../docs/setup.md) for Bash installation, interactive onboarding,
 migration, `harness doctor --all` and `harness project status`.
 
+See [GitHub releases](../docs/github-releases.md) for the hosted installer,
+`harness self check --repo OWNER/NAME` and signed updates.
+
 ## Commands
 
 ```sh

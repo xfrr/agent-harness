@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { root, version } from '../cli/runtime.mjs'
+import { repository } from '../cli/github.mjs'
 import { stable } from '../cli/semver.mjs'
 
 stable(version())
@@ -22,6 +23,7 @@ try {
     mkdirSync(dirname(join(stage,file)),{recursive:true})
     copyFileSync(join(root,file),join(stage,file))
   }
+  if (process.env.GITHUB_ACTIONS === 'true') pkg.releaseRepository = repository(process.env.GITHUB_REPOSITORY)
   delete pkg.scripts
   pkg.bundleDependencies = Object.keys(pkg.dependencies)
   writeFileSync(join(stage,'package.json'),JSON.stringify(pkg,null,2))
@@ -31,5 +33,6 @@ try {
   const [{filename}] = JSON.parse(npm(['pack','--cache',join(work,'cache'),'--json','--pack-destination',out]))
   const digest = createHash('sha256').update(readFileSync(join(out,filename))).digest('hex')
   writeFileSync(join(out,filename+'.sha256'),digest+'  '+filename+'\n')
+  copyFileSync(join(stage,'cli/github.mjs'),join(out,'install.mjs'))
   console.log(digest,filename)
 } finally { rmSync(work,{recursive:true,force:true}) }

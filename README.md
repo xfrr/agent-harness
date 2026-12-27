@@ -4,6 +4,9 @@ A shared instruction specification for AI assistants. Write project Markdown in 
 
 ## Quick start
 
+See [GitHub releases](docs/github-releases.md) for verified installation,
+`harness self check`, version proposals and publishing.
+
 For a checkout-independent installation, see [standalone releases](docs/releases.md)
 and the [changelog](CHANGELOG.md). Use `harness --version` to identify the CLI.
 

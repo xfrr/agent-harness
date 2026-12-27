@@ -5,6 +5,9 @@ and locked runtime dependencies. Use Node.js 22 or later, Bash and /usr/bin/tar
 on macOS or Linux. No Git checkout, npm install or network connection is
 required on the target machine. Keep one installation per OS user.
 
+For signed GitHub assets and explicit update checks, see the
+[hosted distribution guide](github-releases.md).
+
 ## First install
 
 Use a trusted archive and verify its SHA-256 against a trusted release record.
@@ -70,8 +73,7 @@ harness self rollback
 harness self rollback --apply
 ```
 
-Use a local archive. There is no background polling, automatic download,
-publication or remote execution service. The stable channel accepts numeric
+These local commands use an archive and never contact GitHub. The stable channel accepts numeric
 MAJOR.MINOR.PATCH with no leading zeroes, pre-release tags or build metadata.
 A normal update must increase the version in the same major line. For major
 zero it must stay in the same minor line. Install a new major separately.

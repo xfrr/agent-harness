@@ -68,7 +68,7 @@ test('offline install, update and rollback keep a stable client path and isolate
   function archive(version,api=pkg.harness) {
     writeFileSync(join(source,'package.json'),JSON.stringify({...pkg,version,harness:api}))
     const file = join(home,version+'.tgz')
-    execFileSync('/usr/bin/tar',['-cf',file,'-C',home,'package'],{env:{COPYFILE_DISABLE:'1'}})
+    execFileSync('/usr/bin/tar',['-czf',file,'-C',home,'package'],{env:{COPYFILE_DISABLE:'1'}})
     return [file,'--sha256',createHash('sha256').update(readFileSync(file)).digest('hex')]
   }
   const install = ['self','install',...archive('1.0.0'),'--prefix',prefix]

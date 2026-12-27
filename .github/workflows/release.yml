@@ -1,0 +1,114 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        description: Preview, propose a version PR or publish the reviewed version
+        options: [preview, prepare, publish]
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  preview:
+    needs: checks
+    if: inputs.operation == 'preview'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: node scripts/version.mjs >> "$GITHUB_STEP_SUMMARY"
+
+  prepare:
+    needs: checks
+    if: inputs.operation == 'prepare'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Propose version and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/version.mjs --apply > "$RUNNER_TEMP/notes.md"
+          tag="v$(node -p "require('./package.json').version")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "release/$tag"
+          git add package.json package-lock.json CHANGELOG.md
+          git commit -m "chore(release): prepare $tag"
+          git push origin "HEAD:refs/heads/release/$tag"
+          gh pr create --base main --head "release/$tag" --title "chore(release): prepare $tag" --body-file "$RUNNER_TEMP/notes.md"
+
+  publish:
+    needs: checks
+    if: inputs.operation == 'publish'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Validate reviewed release and build
+        run: |
+          node scripts/version.mjs --verify > "$RUNNER_TEMP/notes.md"
+          npm ci --ignore-scripts
+          npm run release
+          cd dist
+          sha256sum -c *.tgz.sha256
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        id: provenance
+        with:
+          subject-path: |
+            dist/*.tgz
+            dist/*.tgz.sha256
+            dist/install.mjs
+          create-storage-record: false
+      - name: Verify provenance and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          cp "$BUNDLE" dist/provenance.jsonl
+          for file in dist/*.tgz dist/*.sha256 dist/install.mjs; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle dist/provenance.jsonl \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+          gh release create "$tag" dist/*.tgz dist/*.sha256 dist/install.mjs dist/provenance.jsonl \
+            --target "$GITHUB_SHA" --title "Agent Harness $tag" --notes-file "$RUNNER_TEMP/notes.md"
