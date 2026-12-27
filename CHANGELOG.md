@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- automate signed GitHub releases and verified installation
+
 ## 1.0.0
 
 ### Added
