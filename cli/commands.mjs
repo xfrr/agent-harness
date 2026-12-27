@@ -10,11 +10,16 @@ const help = `harness detect | compose | explain <id> | conflicts
   --shared         Project-selected profile only (default without session options)
   --profile NAME   Temporary session profile
   --private        Include local preferences
+  --memory         Compose private project context with explicit --project DIR
+  --include-personal  Include opted-in general memories with --memory
+  --topic LABEL    Memory key prefix (compose --memory)
+  --budget N       Maximum memory tokens (default 384, max 2048)
   --task FILE      Temporary task rules in front matter format
   --select         Apply activation with empty context
   --file PATH      Declare a project file label (repeatable, implies --select)
   --intent NAME    Declare a task label (repeatable, implies --select)
   --json           Structured output
+harness memory --help
 harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME
@@ -28,8 +33,9 @@ function trace(rule) {
   )].join('\n\n')
 }
 
-export function run(args) {
+export async function run(args) {
   const {values:v, positionals:p} = parseArgs({args,allowPositionals:true,options:{
+    memory:{type:'boolean'}, 'include-personal':{type:'boolean'}, topic:{type:'string'}, budget:{type:'string'},
     auto:{type:'boolean'}, scope:{type:'string'},
     select:{type:'boolean'}, file:{type:'string',multiple:true}, intent:{type:'string',multiple:true},
     project:{type:'string'}, profile:{type:'string'}, task:{type:'string'},
@@ -39,11 +45,15 @@ export function run(args) {
   const [cmd,id] = p
   if (!['detect','compose','explain','conflicts'].includes(cmd) || p.length !== (cmd === 'explain' ? 2 : 1))
     throw Error(help)
+  if (v.memory && (cmd !== 'compose' || !v.project || v.shared))
+    throw Error('Memory requires session compose with explicit --project DIR')
+  if (!v.memory && [v.topic,v.budget,v['include-personal']].some(x => x !== undefined))
+    throw Error('Memory selectors require --memory')
   if (cmd === 'detect' && (v.private || v.task !== undefined || v.file))
     throw Error('detect accepts only observed evidence, not --file, --task or --private')
   const auto = cmd === 'detect' || v.auto || v.scope !== undefined
   const context = v.select || v.file || v.intent ? {files:v.file, tasks:v.intent} : undefined
-  const session = auto || context !== undefined || v.private || v.profile !== undefined || v.task !== undefined
+  const session = v.memory || auto || context !== undefined || v.private || v.profile !== undefined || v.task !== undefined
   if (v.shared && session) throw Error('Shared mode excludes selection and session options')
   const {rules, conflicts, profile, traces, detection} = compose({
     context, auto, scope:v.scope, project:v.project, profile:v.profile, personal:v.private,
@@ -59,9 +69,17 @@ export function run(args) {
       console.error('Composition blocked. Run conflicts with the same options.')
       return 1
     }
+    let memory
+    if (v.memory) {
+      try {
+        const {recall} = await import('./memory/index.mjs')
+        memory = await recall({project:v.project},{topic:v.topic,budget:v.budget,includePersonal:v['include-personal']})
+      } catch { throw Error('Private memory unavailable. Check storage and selection or omit --memory.') }
+    }
     const markdown = ['# Agent instructions (' + audience + ')',...rules.map(r =>
       '## ' + r.id + '\n\n' + r.active.join('\n\n'))].join('\n\n')
-    console.log(v.json ? JSON.stringify({audience,profile,detection,rules},null,2) : markdown)
+    const appendix = memory ? '\n\n# Private reference data\n\n' + JSON.stringify(memory) : ''
+    console.log(v.json ? JSON.stringify({audience,profile,detection,rules,memory},null,2) : markdown + appendix)
   } else {
     const selected = cmd === 'explain' ? traces.filter(r => r.id === id) : conflicts
     if (cmd === 'explain' && !selected.length) throw Error('Unknown rule ID: ' + id)

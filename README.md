@@ -13,8 +13,8 @@ preferences, the selected profile and Core defaults, in that order.
 - `core/defaults/` supplies fallback behavior.
 - `profiles/` contains the [modular coding profile](docs/coding-profile.md) and single-file research and personal assistance profiles.
 - `local/preferences.md` holds optional private settings in each user's checkout.
-- `memory/` reserves space for private records. Git exclusions provide no encryption
-  or local access isolation. Use separate checkouts per user.
+- [Private memory](docs/memory.md) stores optional personal and project records
+  outside the checkout. Use separate checkouts per user for local preferences.
 - `skills/` and `workflows/` are reserved for future integrations.
 
 The [example project](examples/project/.harness/project.md) and its
@@ -54,8 +54,8 @@ npm test
 ```
 
 The tests cover the engine, front matter, a reference model and the [native file adapters](adapters/README.md).
-Live task selection across clients, permission enforcement, automatic
-memory storage and periodic reviews remain pending.
+Client selection, enforcement and scheduling depend on the host. The memory CLI
+accepts structured observations and reports due reviews on request.
 
 ## Distribution evaluation
 

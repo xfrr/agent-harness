@@ -1,7 +1,6 @@
-# Memory
+# Legacy private notes
 
-Git ignores everything here except this document. Automatic persistence, revision
-history and periodic reviews are pending. See [the memory policy](../core/defaults/memory.md).
-
-Keep each user's general preferences and reusable lessons separate from their
-project records. Apply the same privacy boundaries to history and active entries.
+This directory is reserved for existing local notes. Git ignores everything here
+except this document. The [private memory CLI](../docs/memory.md) uses separate
+storage outside repositories and never scans these files. Review any legacy
+notes before moving sanitized entries to the appropriate private scope.

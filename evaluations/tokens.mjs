@@ -1,9 +1,8 @@
 import { join } from 'node:path'
-import { getEncoding } from 'js-tiktoken'
+import { tokens } from '../cli/tokens.mjs'
 import { parse } from 'yaml'
 
-const encoding = getEncoding('o200k_base')
-export const tokens = text => encoding.encode(text,[],[]).length
+export { tokens }
 
 export function inventory(files,adapter,count = tokens) {
   const base = files.get(adapter.project)

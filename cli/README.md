@@ -67,3 +67,11 @@ examples and limitations. Use explicit `--project DIR` for consumer repositories
 Positional `sync DIR` and `check DIR` retain the old AGENTS.md copy behavior for
 unconfigured directories with no managed AGENTS.md. They switch to native composition
 when .harness or a managed AGENTS.md is present. The CLI now requires the package.
+
+## Private memory
+
+See [private memory](../docs/memory.md) for initialization, host identity,
+structured learning, selective recall, revision history and erasure. Use
+`harness memory --help` for operations. Only session compose accepts --memory,
+with an explicit project. The optional --include-personal, --topic and --budget
+flags select private reference data. No memory scope is opened by default.

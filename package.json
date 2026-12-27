@@ -12,12 +12,10 @@
     "budget": "node evaluations/check-budget.mjs"
   },
   "dependencies": {
+    "js-tiktoken": "1.0.21",
     "yaml": "2.8.3"
   },
   "bin": {
     "harness": "cli/harness.mjs"
-  },
-  "devDependencies": {
-    "js-tiktoken": "1.0.21"
   }
 }
