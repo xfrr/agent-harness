@@ -63,3 +63,9 @@ Use `npm run budget` for [context limits and hybrid routing](docs/context.md).
 Run `npm run evaluate` after installing development dependencies. The [evaluation
 guide](evaluations/distribution.md) covers offline comparisons, disposable projects,
 skill selection, restriction checks and measured client observations.
+
+## Session automation
+
+See [session integration](docs/sessions.md) for private lifecycle hooks, the
+read-only MCP server and CLI fallback. Run `./cli/harness.mjs session --help`.
+Configuration is opt-in and separate from shared project sync.

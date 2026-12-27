@@ -65,3 +65,8 @@ inspect their loaded instructions. Some clients, including Copilot CLI, may read
 multiple file formats and repeat rules. Select one adapter where appropriate.
 Native clients control how personal and project files interact. For the harness's
 exact resolved session, inspect compose --private separately.
+
+## Private lifecycle adapters
+
+[Session configuration](../docs/sessions.md) is generated separately from
+native instruction files. Keep it in a trusted, private client profile.

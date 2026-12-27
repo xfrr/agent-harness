@@ -122,3 +122,9 @@ from that live store. Other scopes, independent copies, filesystem snapshots and
 backups remain separate. Use --personal instead of --project DIR for personal
 records. All memory command output is private. Exit 2 indicates unavailable
 storage, invalid input, a conflicting writer or an invalid request.
+
+## Session integration
+
+[Private hooks and MCP](sessions.md) can automate recall and review at startup.
+Trusted hosts may stage project preferences for consolidation at session end.
+The memory CLI alone never scans conversations or configures client hooks.

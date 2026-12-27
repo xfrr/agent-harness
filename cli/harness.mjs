@@ -40,6 +40,8 @@ try {
   }
   else if (['sync','check','doctor','init','export'].includes(args[0]))
     process.exitCode = (await import('./native.mjs')).runNative(args)
+  else if (args[0] === 'session')
+    process.exitCode = await (await import('./session.mjs')).runSession(args.slice(1))
   else if (args[0] === 'memory')
     process.exitCode = await (await import('./memory/index.mjs')).memory(args.slice(1))
   else process.exitCode = await (await import('./commands.mjs')).run(args)

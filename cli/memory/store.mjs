@@ -53,9 +53,17 @@ function location({personal,project},init) {
   return {uid,binding,path:join(root,binding + '.json')}
 }
 
+// Pin a private integration to one host identity, storage location and checkout.
+export function integrationId(scope) {
+  const {binding,path} = location(scope,false)
+  return digest([binding,realpathSync(dirname(path))])
+}
+
 export function store(scope,action,update) {
   const init = action === 'init'
   const {uid,binding,path} = location(scope,init)
+  if (scope.binding !== undefined)
+    requireSafe(scope.binding === digest([binding,realpathSync(dirname(path))]))
   const writing = init || !!update
   const lock = path + '.lock'
   const temp = path + '.' + randomUUID()

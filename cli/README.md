@@ -75,3 +75,8 @@ structured learning, selective recall, revision history and erasure. Use
 `harness memory --help` for operations. Only session compose accepts --memory,
 with an explicit project. The optional --include-personal, --topic and --budget
 flags select private reference data. No memory scope is opened by default.
+
+## Session lifecycle
+
+Use `harness session --help` and the [session guide](../docs/sessions.md) for
+private hook and MCP configuration, start, staged observations and completion.

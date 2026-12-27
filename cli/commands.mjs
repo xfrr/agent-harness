@@ -20,6 +20,7 @@ const help = `harness detect | compose | explain <id> | conflicts
   --intent NAME    Declare a task label (repeatable, implies --select)
   --json           Structured output
 harness memory --help
+harness session --help
 harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME
