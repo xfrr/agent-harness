@@ -73,8 +73,8 @@ There is no automatic fallback to unsigned files. Use `harness self rollback
 
 Use main as the protected default branch. Configure a protected release
 environment with required reviewers and restrict deployment to main. Enable
-Actions, artifact attestations and permission for Actions to open pull requests
-if using automatic preparation. Check repository plan support for attestations.
+Actions and artifact attestations. The branch can be prepared even when
+GitHub blocks PR creation by Actions. Check repository plan support for attestations.
 Use immutable releases where available. No long-lived signing key is needed.
 Review the pinned action commits when upgrading workflows.
 
@@ -84,7 +84,8 @@ and a standalone installation on Linux and macOS. Publication requires an
 explicit **Release** workflow dispatch on main.
 
 1. Choose **preview** to inspect the proposed version and notes.
-2. Choose **prepare** to push a release branch and open a version PR. Review
+2. Choose **prepare** to push a release branch. If Actions cannot open the
+   version PR, follow the link in the workflow summary to open it. Review
    package.json, package-lock.json and CHANGELOG.md. Merge using a
    `chore(release)` title. A token-created PR may require manual checks.
 3. Choose **publish** after merge. The workflow rechecks the proposal against

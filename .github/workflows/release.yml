@@ -61,7 +61,13 @@ jobs:
           git add package.json package-lock.json CHANGELOG.md
           git commit -m "chore(release): prepare $tag"
           git push origin "HEAD:refs/heads/release/$tag"
-          gh pr create --base main --head "release/$tag" --title "chore(release): prepare $tag" --body-file "$RUNNER_TEMP/notes.md"
+          if ! gh pr create --base main --head "release/$tag" --title "chore(release): prepare $tag" \
+            --body-file "$RUNNER_TEMP/notes.md" 2>"$RUNNER_TEMP/pr-error"; then
+            cat "$RUNNER_TEMP/pr-error" >&2
+            grep -Fq 'GitHub Actions is not permitted to create or approve pull requests' "$RUNNER_TEMP/pr-error" || exit 1
+            echo "::notice::Release branch ready. Open the PR from the workflow summary."
+            echo "[Open the version PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...release/$tag?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   publish:
     needs: checks
