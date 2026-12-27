@@ -1,95 +1,144 @@
 # Agent Harness
 
-A shared instruction specification for AI assistants. Write project Markdown in English.
+Write your team's instructions once in Markdown. Agent Harness turns them into the files **Codex, Claude Code, Gemini CLI, Cursor and GitHub Copilot** read in your repository.
 
-## Quick start
+For example, if your team switches from `npm test` to `npm run test:ci`, change one project rule and run `harness sync`. Teammates can use the committed instructions without installing Harness.
 
-See [GitHub releases](docs/github-releases.md) for verified installation,
-`harness self check`, version proposals and publishing.
+[Install](#install) · [Try it](#try-it-in-a-project) · [Write a rule](#write-your-first-rule) · [CLI guide](cli/README.md) · [Releases](https://github.com/xfrr/agent-harness/releases)
 
-For a checkout-independent installation, see [standalone releases](docs/releases.md)
-and the [changelog](CHANGELOG.md). Use `harness --version` to identify the CLI.
+## Install
 
-For development with Node.js 22 or later, run `npm ci` and `npm run install:cli` here.
-From a trusted project, run `harness setup`, then `harness doctor --all`.
-Use `harness project status` for a private overview of registered workspaces.
-See [Bash installation, migration and diagnostics](docs/setup.md).
+On **macOS or Linux**, use Bash, Node.js 22+ and GitHub CLI (`gh`) with `gh attestation verify` support. Run `gh auth status` first and sign in with `gh auth login` if needed.
 
-## Composition
+If you're already using Harness, [check for updates](docs/github-releases.md#check-for-updates) or [switch from a development link](docs/releases.md#moving-from-a-development-link).
 
-Read the [metadata schema](docs/front-matter.md). Start with the [composition specification](docs/composition.md), the [manifest](harness.yaml)
-and the [acceptance cases](evaluations/README.md). Policies constrain every layer.
-Within a scope, task instructions take precedence over project rules, personal
-preferences, the selected profile and Core defaults, in that order.
+<details>
+<summary><strong>Install the signed v1.1.0 release</strong></summary>
 
-- `core/policies/` covers security, privacy and integrity.
-- `core/defaults/` supplies fallback behavior.
-- `profiles/` contains the [modular coding profile](docs/coding-profile.md) and single-file research and personal assistance profiles.
-- `local/preferences.md` holds optional private settings in each user's checkout.
-- [Private memory](docs/memory.md) stores optional personal and project records
-  outside the checkout. Use separate checkouts per user for local preferences.
-- `skills/` and `workflows/` are reserved for future integrations.
+Run this block in Bash. It verifies the installer against the release commit before running it. The installer then verifies the package.
 
-The [example project](examples/project/.harness/project.md) and its
-[configuration](examples/project/.harness/config.yaml) illustrate consumer inputs.
-Keep generated files separate from inputs. Never publish private session instructions.
-
-## Native loading
-
-This checkout uses [progressive native loading](docs/native-loading.md).
-Run `./cli/harness.mjs sync --project .` after source changes. The base files
-retain restrictions and shared defaults. Clients discover specialized skills
-when relevant. Existing consumers keep full mode unless configured otherwise.
-
-## CLI
-
-Run `npm ci` once with Node.js 22 or later. From the repository root, try:
-
-```sh
-./cli/harness.mjs detect
-./cli/harness.mjs compose --auto
-./cli/harness.mjs compose --profile coding
-./cli/harness.mjs compose --profile coding --file go.mod --intent commit
-./cli/harness.mjs explain checks.depth --private
-./cli/harness.mjs conflicts --project examples/project
+```bash
+(
+  set -eu
+  repo=xfrr/agent-harness
+  tag=v1.1.0
+  cd "$(mktemp -d)"
+  gh release download "$tag" --repo "$repo" -p install.mjs -p provenance.jsonl
+  commit=$(gh api "repos/$repo/commits/$tag" --jq .sha)
+  gh attestation verify install.mjs --repo "$repo" --bundle provenance.jsonl \
+    --signer-workflow "$repo/.github/workflows/release.yml" \
+    --source-ref refs/heads/main --source-digest "$commit" --deny-self-hosted-runners
+  node install.mjs "$repo" "$tag"
+)
 ```
 
-See [technology detection](docs/detection.md) for monorepos, [activation](docs/activation.md) for selective composition and the [command guide](cli/README.md) for session options, JSON and exit codes.
+After installation succeeds, run these commands. Save the `export` line in your Bash startup file to use Harness in future terminals.
 
-## Verification
+```bash
+export PATH="$HOME/.local/share/agent-harness/bin:$PATH"
+harness --version
+```
 
-Run the following commands from the repository root with Node.js 22 or later.
+You should see `1.1.0`.
 
-```sh
+</details>
+
+Other options include [offline installation](docs/releases.md#first-install) and [linking a development checkout](docs/setup.md#bash-on-macos-and-linux).
+
+## Try it in a project
+
+From the root of a repository you trust, run these commands to set up **shared instructions only**. You can try them in an empty directory first.
+
+```bash
+harness init --progressive
+harness sync --dry-run
+```
+
+Review the proposed files. Then generate them and check the result.
+
+```bash
+harness sync
+harness check
+```
+
+When you see `Up to date`, review the diff and commit `.harness/config.yaml` together with the generated instructions and skills. Reload your workspace or start a new agent session.
+
+| Agent | Main instruction file |
+| --- | --- |
+| Codex and Cursor | `AGENTS.md` |
+| Claude Code | `CLAUDE.md` |
+| Gemini CLI | `GEMINI.md` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+
+New projects start with the coding profile. Progressive mode keeps essential rules in the main files and puts specialized guidance in skills that agents can load as needed. [Existing projects keep their configuration.](docs/native-loading.md)
+
+## Write your first rule
+
+Create `.harness/project.md` with the following content. If the file already exists, merge the rule into its metadata and add the matching section.
+
+```markdown
+---
+version: 1
+rules:
+  checks.suite: { scope: verification, strategy: merge }
+---
+# Project instructions
+
+## checks.suite
+
+Run `npm run test:ci` before submitting a change.
+```
+
+Replace the example command with your project's test command. The rule ID in the metadata must match its heading. The `merge` strategy adds this requirement alongside other applicable guidance.
+
+```bash
+harness explain checks.suite
+harness sync
+harness check
+```
+
+`explain` shows where the rule came from. Commit `.harness/project.md` with the updated files. Whenever the rule changes, edit that source and sync again. Harness writes instructions. Your agent decides when to run commands, and your CI should enforce required checks.
+
+See the [example project](examples/project/.harness/project.md), [rule format](docs/front-matter.md) and [priority rules](docs/composition.md#inputs-and-priority).
+
+## Add private memory and hooks (optional)
+
+Shared instructions work without memory. You can also keep personal instructions in `local/preferences.md` inside your private Harness installation. To register a project and choose which agents get private integrations, close clients that write settings and run the interactive setup from the project root.
+
+```bash
+harness setup --dry-run
+harness setup
+harness doctor --all
+```
+
+Registration makes the project available to existing multi-project integrations. Memory stays out of shared files, but recalled context can reach the agent's model provider. Personal recall requires explicit opt-in. Register each Git worktree separately.
+
+[Project boundaries and monorepos](docs/projects.md) · [Memory and privacy](docs/memory.md) · [Hooks and MCP](docs/sessions.md) · [Manage integrations](docs/integrations.md)
+
+## Common tasks
+
+| I want to… | Run |
+| --- | --- |
+| See which technologies Harness detected | `harness detect` |
+| Preview the shared rules without writing files | `harness compose --shared` |
+| Find conflicting rules | `harness conflicts` |
+| See which generated files need attention | `harness doctor` |
+| Check all registered projects | `harness project status` |
+| Look for a compatible release | `harness self check --repo xfrr/agent-harness` |
+
+## Contributing
+
+From the Agent Harness checkout, run the same checks used in CI.
+
+```bash
 npm ci
 npm run validate
 npm test
+./cli/harness.mjs check --project .
+npm run budget
+npm run evaluate
 ```
 
-The tests cover the engine, front matter, a reference model and the [native file adapters](adapters/README.md).
-Client selection, enforcement and scheduling depend on the host. The memory CLI
-accepts structured observations and reports due reviews on request.
+The [coding profile](docs/coding-profile.md) defines specialized guidance. The [composition engine](cli/engine.mjs) combines the Core, profile and project rules. [Adapters](adapters/README.md) write the agent files. After changing shared rules, run `./cli/harness.mjs sync --project .` and review the generated changes before submitting a pull request.
 
-## Distribution evaluation
-
-Use `npm run budget` for [context limits and hybrid routing](docs/context.md).
-Run `npm run evaluate` after installing development dependencies. The [evaluation
-guide](evaluations/distribution.md) covers offline comparisons, disposable projects,
-skill selection, restriction checks and measured client observations.
-
-## Session automation
-
-See [session integration](docs/sessions.md) for private lifecycle hooks, the
-read-only MCP server and CLI fallback. Run `./cli/harness.mjs session --help`.
-Configuration is opt-in and separate from shared project sync.
-
-## Installation and maintenance
-
-See [private integration management](docs/integrations.md) for automatic CLI
-detection, previews, installation, updates, diagnostics, undo and removal.
-Use `harness install --help` and `harness doctor --integrations`. Keep shared
-instruction sync separate from private client configuration.
-
-Use [one installation per agent](docs/projects.md) with `harness project add` and
-`harness install --multi` to select registered worktrees and monorepo packages
-from the working directory.
+[Acceptance cases](evaluations/README.md) · [Distribution evaluations](evaluations/distribution.md) · [Context budgets](docs/context.md) · [Changelog](CHANGELOG.md)
