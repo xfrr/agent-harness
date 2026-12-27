@@ -1,4 +1,10 @@
-# Composition acceptance cases
+# Evaluating Agent Harness
+
+See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
+contracts, coverage targets, scoring rules and release policy. The checks below
+describe the current implementation.
+
+## Composition acceptance cases
 
 After `npm ci`, run `node --test evaluations/composition.test.mjs` from the harness root.
 Cases C01–C14 use synthetic, preclassified preferences. They check the declared
