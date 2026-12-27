@@ -4,6 +4,12 @@ See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
 contracts, coverage targets, scoring rules and release policy. The checks below
 describe the current implementation.
 
+## Native clients
+
+Run `harness eval probe --json` to inspect installed clients. The
+[adapter guide](adapters/README.md) covers matched trial plans, private
+capture import and the separate API cohort.
+
 ## Offline Evals
 
 Run `./cli/harness.mjs eval run` from the checkout for a smoke test or

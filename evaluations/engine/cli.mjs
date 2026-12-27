@@ -8,6 +8,8 @@ import { plan, run, select, summarize } from './runner.mjs'
 
 const help = `harness eval list | show ID | validate | lint | doctor
 harness eval fixtures | isolate [--level L0|L1|L2|L3]
+harness eval probe [--agent NAME]
+harness eval trial --agent NAME --model ID [--channel native|api] [--scenario ID] [--input FILE]
 harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
@@ -41,15 +43,31 @@ export async function execute([command,...args]) {
     return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {fixtures:{},isolate:{level:string},list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
+  const options = {probe:{agent:string},trial:{agent:string,scenario:string,channel:string,model:string,input:string},
+    fixtures:{},isolate:{level:string},list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
   requireValid(Object.hasOwn(options,command),'Unknown Evals command. See harness eval --help')
   const {values,positionals,tokens} = parseArgs({args,options:{...options[command],json:flag},
     allowPositionals:command === 'show',tokens:true})
   const names = tokens.filter(t => t.kind === 'option').map(t => t.name)
   requireValid(new Set(names).size === names.length,'Duplicate option')
-  for (const key of ['agent','dimension','profile','suite','channel','family','severity','rule','language'])
+  for (const key of ['agent','input','model','scenario','dimension','profile','suite','channel','family','severity','rule','language'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
+  if (command === 'probe' || command === 'trial') {
+    const {names:clients,probe} = await import('../adapters/clients.mjs')
+    if (command === 'probe') {
+      const results = (values.agent ? [values.agent] : clients).map(probe)
+      return output({schema:1,clients:results,releaseEligible:false},values.json,
+        results.map(c => [c.agent,c.version ?? 'unknown',c.reason].join('  ')).join('\n'))
+    }
+    const {prepare,executeTrial,imported} = await import('../adapters/trials.mjs')
+    requireValid(values.agent && values.model,'Expected --agent NAME and --model ID')
+    const trial = prepare(values,values.channel === 'api' ? null : probe(values.agent))
+    const result = values.input ? imported(trial,readObservation(values.input)) : await executeTrial(trial)
+    return output(result,values.json,[result.status + '  ' + result.origin + '  ' + result.inputDigest,
+      ...result.rows.map(r => [r.mode,r.outcome,r.reason,r.inputDigest].filter(Boolean).join('  ')),
+      'Diagnostic only. No release credit.'].join('\n'))
+  }
   if (command === 'fixtures' || command === 'isolate') {
     const {fixtureReport,isolation} = await import('./isolation.mjs')
     if (command === 'fixtures') {
