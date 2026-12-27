@@ -43,6 +43,8 @@ try {
     process.exitCode = (await import('./integrations.mjs')).integrations(args)
   else if (['sync','check','doctor','init','export'].includes(args[0]))
     process.exitCode = (await import('./native.mjs')).runNative(args)
+  else if (args[0] === 'project')
+    process.exitCode = (await import('./projects.mjs')).projects(args.slice(1))
   else if (args[0] === 'session')
     process.exitCode = await (await import('./session.mjs')).runSession(args.slice(1))
   else if (args[0] === 'memory')

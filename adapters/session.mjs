@@ -9,13 +9,17 @@ export const events = {
   copilot:['sessionStart','postToolUseFailure','sessionEnd']
 }
 
+export function eventDirectory(agent,input) {
+  const roots = agent === 'cursor' ? input.workspace_roots : [input.cwd]
+  if (!Array.isArray(roots) || roots.length !== 1 || !isAbsolute(roots[0])) throw Error()
+  return realpathSync(roots[0])
+}
+
 export function decode(agent,phase,input,project) {
   const event = events[agent][['start','failure','end'].indexOf(phase)]
   if (!event || (input.hook_event_name ?? input.hookEventName ?? event) !== event ||
       input.agent_id || input.agentId || input.subagent_id) throw Error()
-  const roots = agent === 'cursor' ? input.workspace_roots : [input.cwd]
-  if (!Array.isArray(roots) || roots.length !== 1 || !isAbsolute(roots[0]) ||
-      realpathSync(roots[0]) !== project) throw Error()
+  if (eventDirectory(agent,input) !== project) throw Error()
   const session = agent === 'copilot' ? input.sessionId : input.session_id ?? input.conversation_id
   if (agent === 'cursor' && input.conversation_id && session !== input.conversation_id) throw Error()
   if (phase === 'failure') {
@@ -36,7 +40,8 @@ export function encode(agent,event,context) {
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'"
 export function configuration(agent,format,scope,budget,personal) {
   const cli = resolve(import.meta.dirname,'../cli/harness.mjs')
-  const common = ['--agent',agent,'--project',scope.project,'--binding',scope.binding,
+  const selection = scope.multi ? ['--multi'] : ['--project',scope.project]
+  const common = ['--agent',agent,...selection,'--binding',scope.binding,
     '--budget',String(budget),...(personal ? ['--include-personal'] : [])]
   if (format === 'mcp') {
     const args = [cli,'session','mcp',...common]

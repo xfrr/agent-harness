@@ -64,7 +64,11 @@ in [memory](memory.md). Regenerate after changing storage, identity, checkout
 or executable paths. The fingerprint detects mismatches. It is not a credential.
 A user with direct access to the account can run the underlying CLI.
 
-Start each client at the exact configured project root. Hooks require a matching
+Use [one installation per agent](projects.md) with `harness project add` and
+`harness install --multi` to select registered worktrees and monorepo packages
+from the working directory.
+
+In pinned mode, start each client at the exact configured project root. Hooks require a matching
 event root and a valid session ID. Cursor user hooks can run in ~/.cursor and
 must report a single matching workspace root. MCP requires a dedicated local
 process per workspace. Stop the process before switching workspaces or users.

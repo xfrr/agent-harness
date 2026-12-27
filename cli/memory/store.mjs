@@ -24,7 +24,7 @@ function outsideRepositories(root) {
 }
 
 // Identity comes only from the host, never from project files or model arguments.
-function location({personal,project},init) {
+function location({personal,project,registry},init) {
   const uid = process.getuid?.()
   const user = process.env.HARNESS_MEMORY_USER
   requireSafe(Number.isSafeInteger(uid) && (user === undefined || (user.trim() && user.length <= 256)))
@@ -35,9 +35,9 @@ function location({personal,project},init) {
   const parent = realpathSync(dirname(root))
   const owner = stat(parent)
   requireSafe(owner.uid === uid && !(owner.mode & 0o022))
-  const scope = personal ? 'personal' : 'project'
+  const scope = registry ? 'registry' : personal ? 'personal' : 'project'
   let identity = null
-  if (!personal) {
+  if (!personal && !registry) {
     requireSafe(project && stat(resolve(project))?.isDirectory())
     const path = realpathSync(project)
     const dir = stat(path)

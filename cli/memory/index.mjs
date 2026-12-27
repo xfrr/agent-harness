@@ -1,10 +1,11 @@
+import { currentProject, selectOptions } from '../projects.mjs'
 import { parseArgs } from 'node:util'
 import { readFileSync } from 'node:fs'
 import { store } from './store.mjs'
 import { records, change, history, review } from './records.mjs'
 
 const help = `harness memory init|observe|remember|review|history|resolve|forget|recall
-  Choose --project DIR or --personal. Write operations other than init read JSON on stdin.
+  Choose --active, --project DIR or --personal. Write operations other than init read JSON on stdin.
   history --key NAME
   recall [--topic LABEL] [--budget N] [--include-personal]
   See docs/memory.md. All output is private.`
@@ -52,19 +53,20 @@ export async function recall(scope,{topic,budget = '384',includePersonal,withRev
 export async function memory(args) {
   try {
     const {positionals,values:v} = parseArgs({args,allowPositionals:true,options:{
-      personal:{type:'boolean'},project:{type:'string'},key:{type:'string'},help:{type:'boolean'},
+      active:{type:'boolean'},personal:{type:'boolean'},project:{type:'string'},key:{type:'string'},help:{type:'boolean'},
       topic:{type:'string'},budget:{type:'string'},'include-personal':{type:'boolean'}
     }})
     if (v.help) { console.log(help); return 0 }
     const [op] = positionals
-    if (positionals.length !== 1 || !!v.personal === (v.project !== undefined) ||
+    if (positionals.length !== 1 || [v.personal,v.project !== undefined,v.active].filter(Boolean).length !== 1 ||
         (op === 'history') !== (v.key !== undefined) ||
         (op !== 'recall' && [v.topic,v.budget,v['include-personal']].some(x => x !== undefined)))
       throw Error()
     const {personal,project} = v
-    const scope = {personal,project}
+    const scope = v.active ? currentProject() : {personal,project}
+    const options = {...v,includePersonal:v['include-personal']}
     let result
-    if (op === 'recall') result = await recall(scope,{...v,includePersonal:v['include-personal']})
+    if (op === 'recall') result = await recall(scope,v.active ? selectOptions(scope,options) : options)
     else if (op === 'history') result = history(store(scope,op),personal,v.key)
     else if (op === 'review') result = review(store(scope,op),personal)
     else if (op === 'init') {

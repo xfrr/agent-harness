@@ -85,3 +85,7 @@ private hook and MCP configuration, start, staged observations and completion.
 
 [Manage hooks and MCP](../docs/integrations.md) with install, update,
 doctor --integrations, uninstall and restore. Use --dry-run before writes.
+
+Use [one installation per agent](../docs/projects.md) with `harness project add` and
+`harness install --multi` to select registered worktrees and monorepo packages
+from the working directory.

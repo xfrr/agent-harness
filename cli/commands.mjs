@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 import { readFileSync } from 'node:fs'
 import { formatReport, moduleReport } from './detection.mjs'
+import { currentProject, selectOptions } from './projects.mjs'
 import { compose } from './engine.mjs'
 
 const help = `harness detect | compose | explain <id> | conflicts
@@ -10,7 +11,8 @@ const help = `harness detect | compose | explain <id> | conflicts
   --shared         Project-selected profile only (default without session options)
   --profile NAME   Temporary session profile
   --private        Include local preferences
-  --memory         Compose private project context with explicit --project DIR
+  --memory         Compose private project context with --project DIR or --active
+  --active         Resolve the registered project from the current directory (compose --memory)
   --include-personal  Include opted-in general memories with --memory
   --topic LABEL    Memory key prefix (compose --memory)
   --budget N       Maximum memory tokens (default 384, max 2048)
@@ -19,9 +21,10 @@ const help = `harness detect | compose | explain <id> | conflicts
   --file PATH      Declare a project file label (repeatable, implies --select)
   --intent NAME    Declare a task label (repeatable, implies --select)
   --json           Structured output
+harness project add|remove|current|list [--project DIR]
 harness memory --help
 harness session --help
-harness install | update | uninstall | restore | doctor --integrations [--agent NAME] [--dry-run]
+harness install | update | uninstall | restore | doctor --integrations [--multi] [--agent NAME] [--dry-run]
 harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME
@@ -37,7 +40,7 @@ function trace(rule) {
 
 export async function run(args) {
   const {values:v, positionals:p} = parseArgs({args,allowPositionals:true,options:{
-    memory:{type:'boolean'}, 'include-personal':{type:'boolean'}, topic:{type:'string'}, budget:{type:'string'},
+    active:{type:'boolean'},memory:{type:'boolean'}, 'include-personal':{type:'boolean'}, topic:{type:'string'}, budget:{type:'string'},
     auto:{type:'boolean'}, scope:{type:'string'},
     select:{type:'boolean'}, file:{type:'string',multiple:true}, intent:{type:'string',multiple:true},
     project:{type:'string'}, profile:{type:'string'}, task:{type:'string'},
@@ -47,6 +50,15 @@ export async function run(args) {
   const [cmd,id] = p
   if (!['detect','compose','explain','conflicts'].includes(cmd) || p.length !== (cmd === 'explain' ? 2 : 1))
     throw Error(help)
+  if (v.active && (!v.memory || v.project !== undefined || v.shared || cmd !== 'compose'))
+    throw Error('Use --active only with compose --memory and without --project')
+  let active
+  if (v.active) {
+    try {
+      active = currentProject()
+      v.project = active.project
+    } catch { throw Error('No active registered project') }
+  }
   if (v.memory && (cmd !== 'compose' || !v.project || v.shared))
     throw Error('Memory requires session compose with explicit --project DIR')
   if (!v.memory && [v.topic,v.budget,v['include-personal']].some(x => x !== undefined))
@@ -75,7 +87,9 @@ export async function run(args) {
     if (v.memory) {
       try {
         const {recall} = await import('./memory/index.mjs')
-        memory = await recall({project:v.project},{topic:v.topic,budget:v.budget,includePersonal:v['include-personal']})
+        const options = {topic:v.topic,budget:v.budget,includePersonal:v['include-personal']}
+        memory = active ? await recall(active,selectOptions(active,options))
+          : await recall({project:v.project},options)
       } catch { throw Error('Private memory unavailable. Check storage and selection or omit --memory.') }
     }
     const markdown = ['# Agent instructions (' + audience + ')',...rules.map(r =>

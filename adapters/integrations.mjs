@@ -87,8 +87,11 @@ export function patchJSON(original,agent,project,changes,meta) {
   }
   for (const {kind,from,to} of changes) {
     if (kind === 'mcp') {
-      const path = [...(agent === 'claude' ? ['projects',project] : []),'mcpServers','harness_memory']
-      if (agent === 'claude') ensure(get(['mcpServers','harness_memory']) === undefined)
+      const local = agent === 'claude' && project !== null
+      const path = [...(local ? ['projects',project] : []),'mcpServers','harness_memory']
+      if (local) ensure(get(['mcpServers','harness_memory']) === undefined)
+      if (agent === 'claude' && !local)
+        ensure(!Object.values(data.projects ?? {}).some(p => p?.mcpServers?.harness_memory !== undefined))
       parents(path)
       ensure(equal(get(path),from?.mcpServers.harness_memory))
       if (!equal(from,to)) set(path,to?.mcpServers.harness_memory)

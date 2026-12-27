@@ -128,3 +128,7 @@ storage, invalid input, a conflicting writer or an invalid request.
 [Private hooks and MCP](sessions.md) can automate recall and review at startup.
 Trusted hosts may stage project preferences for consolidation at session end.
 The memory CLI alone never scans conversations or configures client hooks.
+
+Use [one installation per agent](projects.md) with `harness project add` and
+`harness install --multi` to select registered worktrees and monorepo packages
+from the working directory.

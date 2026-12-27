@@ -6,7 +6,11 @@ server. Use [sync](native-loading.md) independently for shared instructions and
 skills. The installer leaves project files, personal instructions, memory records,
 client binaries, credentials, trust decisions and model subscriptions alone.
 
-## First installation
+Use [one installation per agent](projects.md) with `harness project add` and
+`harness install --multi` to select registered worktrees and monorepo packages
+from the working directory.
+
+## First pinned installation
 
 Use a trusted checkout, Node 22 or later, and a trusted PATH. Run npm ci in the
 harness checkout. In the consumer root, use the installed binary or an absolute
@@ -73,7 +77,7 @@ a blocked request or transaction error. Check the report before retrying.
 | Client | Hooks | MCP |
 | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/mcp/) | hooks.json | config.toml |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | settings.json | Project entry in ~/.claude.json or CLAUDE_CONFIG_DIR/.claude.json |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | settings.json | Project entry (user entry with --multi) in ~/.claude.json or CLAUDE_CONFIG_DIR/.claude.json |
 | [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | settings.json | Same settings.json |
 | [Cursor](https://cursor.com/docs/context/mcp) | hooks.json | mcp.json |
 | [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) | hooks/agent-harness.json | mcp-config.json |
@@ -85,7 +89,7 @@ Pre-existing manual integrations with the same name are never adopted silently.
 
 ## Isolation and recovery
 
-Use a dedicated private client profile per active project and user. A managed
+In pinned mode, use a dedicated client profile per project and user. A managed
 profile cannot be rebound while components remain installed. Use the same
 trusted environment for installation and runtime. Uninstall before moving or
 retiring the checkout. Binding a fully uninstalled profile to a new project

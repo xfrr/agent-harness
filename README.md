@@ -76,3 +76,7 @@ See [private integration management](docs/integrations.md) for automatic CLI
 detection, previews, installation, updates, diagnostics, undo and removal.
 Use `harness install --help` and `harness doctor --integrations`. Keep shared
 instruction sync separate from private client configuration.
+
+Use [one installation per agent](docs/projects.md) with `harness project add` and
+`harness install --multi` to select registered worktrees and monorepo packages
+from the working directory.

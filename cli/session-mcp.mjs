@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline'
 import { realpathSync } from 'node:fs'
+import { activeProject } from './projects.mjs'
 import { recall } from './memory/index.mjs'
 import { store } from './memory/store.mjs'
 import { review } from './memory/records.mjs'
@@ -22,9 +23,19 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 async function call(scope,options,params) {
   const args = params.arguments ?? {}
   if (!object(args) || realpathSync('.') !== scope.cwd) throw Error()
+  // A persistent process cannot switch projects or survive revocation.
+  function verifyScope() {
+    if (!scope.origin) return
+    const active = activeProject(scope.origin)
+    if (active.binding !== scope.binding || active.revision !== scope.revision) throw Error()
+  }
+  verifyScope()
   if (params.name === 'harness_recall' && Object.keys(args).every(k => k === 'topic') &&
-      (args.topic === undefined || typeof args.topic === 'string'))
-    return recall(scope,{...options,topic:args.topic,withReview:false})
+      (args.topic === undefined || typeof args.topic === 'string')) {
+    const data = await recall(scope,{...options,topic:args.topic,withReview:false})
+    verifyScope()
+    return data
+  }
   if (params.name === 'harness_review' && !Object.keys(args).length) {
     const rows = review(store(scope,'read'),false)
     return {due:rows.filter(r => r.reviewDue).length,conflicts:rows.filter(r => r.status === 'conflict').length,

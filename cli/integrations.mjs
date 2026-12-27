@@ -5,12 +5,14 @@ import { spawnSync } from 'node:child_process'
 import { adapters } from '../adapters/index.mjs'
 import { destinations, patchJSON, patchToml } from '../adapters/integrations.mjs'
 import { configuration } from '../adapters/session.mjs'
+import { registryId, activeProject } from './projects.mjs'
 import { digest, integrationId, store } from './memory/store.mjs'
 import { records } from './memory/records.mjs'
 import { inspect, commit } from './integration-files.mjs'
 
 const help = `harness install | update | uninstall | restore | doctor --integrations
   --project DIR                 Initialized project (default current directory)
+  --multi                       One private adapter for all registered projects
   --agent NAME                  codex, claude, gemini, cursor, copilot
   --only hooks|mcp              Select a component (restore undoes one agent transaction)
   --budget N                    Context limit for install or update
@@ -88,12 +90,12 @@ function plan(agent,op,v,scope) {
     let next
     try {
       next = file.endsWith('.toml') ? patchToml(entry.text,edits[0].from,edits[0].to,meta) :
-        patchJSON(entry.text,agent,project,edits,meta)
+        patchJSON(entry.text,agent,scope.multi ? null : project,edits,meta)
     } catch { throw Error('invalid, unmanaged or edited ' + edits.map(e => e.kind).join('+')) }
     if (entry.text !== next) changes.push({...entry,next})
     if (!edits.some(e => e.to)) delete files[id]
   }
-  const next = {version:1,binding,agent,current:target,previous:current,files}
+  const next = {version:1,binding,agent,multi:!!scope.multi,current:target,previous:current,files}
   state.next = JSON.stringify({...next,checksum:digest(next)})
   const present = selected.filter(kind => current[kind])
   const missing = !present.length && ['doctor','update'].includes(op)
@@ -104,7 +106,7 @@ function plan(agent,op,v,scope) {
 export function integrations([op,...args]) {
   const string = {type:'string'}, flag = {type:'boolean'}
   const {values:v} = parseArgs({args,options:{agent:string,only:string,project:string,budget:string,
-    integrations:flag,'dry-run':flag,'include-personal':flag,'project-only':flag,json:flag,help:flag}})
+    integrations:flag,multi:flag,'dry-run':flag,'include-personal':flag,'project-only':flag,json:flag,help:flag}})
   if (v.help) { console.log(help); return 0 }
   if ((v.agent !== undefined && !Object.hasOwn(adapters,v.agent)) ||
       (v.only !== undefined && (!kinds.includes(v.only) || op === 'restore')) ||
@@ -133,18 +135,30 @@ export function integrations([op,...args]) {
           continue
         }
       }
-      step = 'project memory or identity unavailable'
-      const scope = {project,binding:integrationId({project})}
-      if (op !== 'uninstall') records(store(scope,'read'),false)
+      const installed = inspect(destinations(agent).state,project,true).text
+      const prior = installed && receipt(installed)
+      const multi = !!(v.multi || (prior?.multi && (op !== 'install' || Object.keys(prior.current).length)))
+      step = multi ? 'private registry unavailable' : 'project memory or identity unavailable'
+      const scope = {project,multi,binding:multi ? registryId() : integrationId({project})}
+      if (op !== 'uninstall' && !multi) records(store(scope,'read'),false)
       step = 'private state or destination unavailable'
       const p = plan(agent,op,v,scope)
       let status = p.changed ? op : 'up to date'
       if (p.missing) status = 'not installed'
       else if (op === 'doctor') {
+        if (multi) {
+          step = 'no active registered project'
+          const active = activeProject(project)
+          records(store(active,'read'),false)
+          if (process.env.HARNESS_SESSION_PROJECT !== undefined) {
+            const launch = process.env.HARNESS_SESSION_PROJECT
+            if (!isAbsolute(launch) || activeProject(launch).binding !== active.binding) status = 'launch mismatch'
+          }
+        }
         if (p.changed) status = 'outdated'
         else if (!probe.binary) status = 'client missing'
         else if (probe.version === 'unknown') status = 'version unavailable'
-        else if (process.env.HARNESS_SESSION_PROJECT !== undefined) {
+        else if (!multi && process.env.HARNESS_SESSION_PROJECT !== undefined) {
           step = 'invalid launch project'
           const launch = process.env.HARNESS_SESSION_PROJECT
           if (!isAbsolute(launch) || realpathSync(launch) !== project) status = 'launch mismatch'
@@ -152,7 +166,7 @@ export function integrations([op,...args]) {
       }
       if (p.changed) plans.push(p)
       if (p.missing || (op === 'doctor' && status !== 'up to date')) drift = true
-      report.push({agent,...probe,status,components:p.components,settings:p.settings})
+      report.push({agent,...probe,status,multi,components:p.components,settings:p.settings})
     } catch (error) {
       failed = true
       const known = /^(pending transaction|modified receipt|different identity or project|no backup|Use update|invalid, unmanaged or edited (hooks|mcp|hooks\+mcp))$/
