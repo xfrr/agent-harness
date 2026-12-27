@@ -38,7 +38,7 @@ Avoid unrelated edits.
 
 Check local code and versions first. Verify APIs against matching official docs
 or primary sources. Use Context7 when available and helpful. Inspect dependency
-sources as needed. Treat community advice as secondary. Never guess APIs.
+source if docs omit behavior. Treat community advice as secondary. Never guess APIs.
 
 ## workflow.delegation
 
@@ -71,9 +71,9 @@ critical work when authorized and feasible.
 
 ## workflow.delivery
 
-Report key decisions, checks, risks, verification gaps and usage as needed.
-Avoid repetition. Suggest out-of-scope improvements last without implementing
-them.
+Report key decisions, checks, risks and verification gaps. Show usage for changed
+commands or APIs. Avoid repetition. Suggest out-of-scope improvements last
+without implementing them.
 
 ## workflow.learning
 

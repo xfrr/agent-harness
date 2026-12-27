@@ -17,8 +17,8 @@ rules:
 
 ## git.authorization
 
-Inspect repository status, history and diffs as needed. Commit or open pull
-requests only when requested. Push only with explicit authorization.
+Check status and diffs before committing. Use `git log` to trace changes.
+Commit or open pull requests only when requested. Push only with explicit authorization.
 
 ## git.branches
 

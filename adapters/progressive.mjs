@@ -52,6 +52,37 @@ function goRule(agent,body) {
   return document(header,'For Go dependency decisions, consult .agents/skills/harness-go/SKILL.md.')
 }
 
+// Fold soft wraps in plain prose only. Keep exact restriction bodies and structured Markdown.
+const standardSection = rule => '## ' + rule.id + '\n\n' + rule.active.join('\n\n')
+
+function compactSections(rules) {
+  const blocks = []
+  let group
+  for (const rule of rules) {
+    const {id,strategy,active,candidates} = rule
+    if (strategy === 'restrict' || active.length !== 1 ||
+        !active[0].split('\n').every(line => /^[A-Za-z(]/.test(line) && !/ {2}$|\\$/.test(line))) {
+      blocks.push(standardSection(rule))
+      group = undefined
+      continue
+    }
+    const layer = candidates[0].layer
+    const topic = layer === 'profile' ? id.split('.')[0] : layer
+    if (!group || group.topic !== topic) {
+      if (!group) blocks.push([])
+      group = {topic,items:[]}
+      blocks.at(-1).push(group)
+    }
+    group.items.push({id,body:active[0].replaceAll('\n',' ')})
+  }
+  function render({topic,items}) {
+    if (items.length === 1) return '## ' + items[0].id + '\n' + items[0].body
+    const title = topic[0].toUpperCase() + topic.slice(1)
+    return ['## ' + title,...items.map(({id,body}) => '- ' + id + ' — ' + body)].join('\n')
+  }
+  return blocks.map(block => Array.isArray(block) ? block.map(render).join('\n') : block)
+}
+
 export function distribution(plan,names) {
   const files = new Map()
   const topicsByName = new Map()
@@ -63,7 +94,7 @@ export function distribution(plan,names) {
     topicsByName.get(topic).push(item)
   }
   // Move only the known Go contribution. Leave project additions and restrictions in place.
-  const base = []
+  const baseline = []
   let go
   for (const rule of plan.rules) {
     const goEntry = progressive && rule.strategy === 'merge' && rule.candidates.length === 1 &&
@@ -72,13 +103,16 @@ export function distribution(plan,names) {
       go = {id:rule.id,body:rule.active[0],tasks:[]}
       continue
     }
-    base.push('## ' + rule.id + '\n\n' + rule.active.join('\n\n'))
+    baseline.push(rule)
   }
+  const base = baseline.map(standardSection)
+  const compact = plan.compactAgents ? compactSections(baseline) : base
+  const inline = []
   // Keep the original conditions. Inlining changes delivery, never resolution.
   for (const topic of plan.inline ?? []) {
     const entries = topicsByName.get(topic)
     if (!entries) continue
-    base.push(...entries.map(section))
+    inline.push(...entries.map(section))
     topicsByName.delete(topic)
   }
   for (const name of names) {
@@ -96,7 +130,8 @@ export function distribution(plan,names) {
         'read the matching `' + adapter.skills + '/harness-<topic>/SKILL.md`. Topics: ' +
         [...bundles.keys()].join(', ') + '.')
     }
-    files.set(adapter.project,[...header,...base].join('\n\n'))
+    const sections = adapter.project === 'AGENTS.md' ? compact : base
+    files.set(adapter.project,[...header,...sections,...inline].join('\n\n'))
   }
   return files
 }

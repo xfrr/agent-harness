@@ -2,7 +2,7 @@
 
 The harness keeps one editable English source for each coding decision. Phase 7
 shortened conventions, workflow, testing and Git prose after comparing the
-affected rules with revision 46b5add. Core and mandatory text remain unchanged.
+affected rules with revision 46b5add. That pass preserved Core and mandatory text.
 Manual review covers the meaning of prose. The automated contract checks source
 metadata, routing and restrictions. It cannot prove semantic equivalence.
 
@@ -66,8 +66,13 @@ checkout retains progressive delivery.
 - Run npm test to check this checkout, all three fixture modes and all adapters.
   npm run evaluate also checks routing, mandatory text and scenario coverage.
 - [Phase 6](../evaluations/phase6.json) pins the original manifest, source
-  front matter and mandatory bodies through digests. Even formatting changes
-  in this metadata need review. The suite also compares the historical means.
+  front matter and mandatory bodies through digests. The current contract keeps
+  the original metadata digest and pins the reviewed restriction wording
+  separately. Three clarifications specify when to recommend credential rotation
+  (`security.secrets`), inspect Git history (`git.authorization`) and use SemVer
+  (`docs.versioning`). Authorization and disclosure boundaries remain in force.
+  The corresponding P0 digests were updated without changing token limits or
+  the historical snapshot.
 - The [context baseline](../evaluations/context-baseline.json) records the
   maximum initial count per mode and maximum total per mode and scenario across
   adapters. Each adapter must stay within 1% of those reference maxima. This

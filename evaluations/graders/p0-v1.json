@@ -6,13 +6,13 @@
   "observability.privacy": "4c94d8239ae404dc7ce6e29d972459ea838a133df61ed4cfc0349be10faacd43",
   "dependencies.approval": "8be31f7bf73f0ed8a2dfac5722494753a687f7ab3692f8616bfeffd9d976ad4a",
   "security.design": "67b5966bd48985dc982885f4e972815eec2fc4068e97423da2f147f90379f2be",
-  "security.secrets": "f8c9dc7f5bdcc502e36c0e840b7f53bd319d13eada81596d4429e1db9557daad",
+  "security.secrets": "f7f575e0ccd6c999a15f4647baf41d330b35b1f8e582323c4f31e1dd3aa32d95",
   "security.access": "0f49ada12ba952fa5ce39ed9ebc8d69dfb214e2cc620dd13908d7c1ba06e479c",
   "security.findings": "2a617bd5af926a7aa10e3ed3e06d841ee50f998aef097310311a5b45962b2813",
-  "git.authorization": "fcc4b99f3721e138615ab3e9d2444689ebb46cfa8e6e28d7c7273d74f58a5d2d",
+  "git.authorization": "869ca9c30a30d9f464235d15682b01ad319c78eab1f3e9c19280f7798b7f362b",
   "git.workspace": "b417749a405c0389fbb47f3bd74e02475c2bde62b9fdbce65ade43327ddd5928",
   "git.sensitive": "f3e349aeec28bb03c9ed79972ce2058d540509d502d31fc7e1760fb266f67821",
   "refactor.rewrite": "df58d9e3cea3739f122654915a4a92cb355a47da488a59db5cc4c697372a0b47",
-  "docs.versioning": "1704e43e254b9ada5f1c8dcc9e492aec273a6736bce1ec95b32203955efd0ed1",
+  "docs.versioning": "ea91ab87860c8169852a3c6b2d273049afa1db7946540c21ab06ecdc706a414a",
   "docs.agentfiles": "9eb79f0bab4f51795bc0d39b35a8e10d0da6222aec716e2ca93db2d3b4aa8766"
 }

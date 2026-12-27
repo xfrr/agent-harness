@@ -20,6 +20,7 @@ destinations in adapters/. Follow docs/front-matter.md and docs/composition.md.
 
 ## harness.validation
 
-Run `npm run validate`, `npm test` and `./cli/harness.mjs check --project .`.
+Run `npm run validate`, `./cli/harness.mjs eval lint`, `npm test` and
+`./cli/harness.mjs check --project .`.
 Use temporary projects, isolated home directories and synthetic preferences for
 adapter tests. Never use real user configuration as test fixtures.

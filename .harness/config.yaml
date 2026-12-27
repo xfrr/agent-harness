@@ -2,3 +2,4 @@ version: 2
 profile: coding
 distribution: progressive
 requires: 1.0.0
+compactAgents: true

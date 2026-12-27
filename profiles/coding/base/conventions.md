@@ -62,7 +62,7 @@ non-null assertions. Skip redundant checks within validated boundaries.
 ## style.configuration
 
 Name unexplained literals and business constants. Inline obvious values.
-Externalize environment settings and validate at startup when appropriate.
+Externalize settings that vary by environment. Validate required values at startup.
 
 ## style.formatting
 

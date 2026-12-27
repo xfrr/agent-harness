@@ -50,10 +50,9 @@ deprecations and migrations. Omit trivial internal changes.
 
 ## docs.versioning
 
-Respect project versioning and favor Semantic Versioning when appropriate.
-Classify major, minor or patch impact where applicable, accounting for 0.x
-maturity. Document breaking changes and migrations. Obtain authorization before
-changing versions.
+Follow project versioning. Default to SemVer for public APIs. Classify changes
+as major, minor or patch under SemVer, accounting for 0.x. Document breaking
+changes and migrations. Obtain authorization before changing versions.
 
 ## docs.updates
 

@@ -1,4 +1,4 @@
-<!-- harness:start 883b609270def4f42532e97b839d45a3b3513f672fe03d1f37648a2e0f225449 -->
+<!-- harness:start 1d9531eb3bd6f0e894ae84ffe448c24a8f22819582e5e90b3c4b10fe1b3209cd -->
 # Shared instructions
 
 Use the relevant project skills for specialized work. If skill discovery is unavailable, read the matching `.claude/skills/harness-<topic>/SKILL.md`. Topics: architecture, observability, performance, git, refactoring, documentation.
@@ -47,7 +47,8 @@ destinations in adapters/. Follow docs/front-matter.md and docs/composition.md.
 
 ## harness.validation
 
-Run `npm run validate`, `npm test` and `./cli/harness.mjs check --project .`.
+Run `npm run validate`, `./cli/harness.mjs eval lint`, `npm test` and
+`./cli/harness.mjs check --project .`.
 Use temporary projects, isolated home directories and synthetic preferences for
 adapter tests. Never use real user configuration as test fixtures.
 
@@ -158,7 +159,7 @@ non-null assertions. Skip redundant checks within validated boundaries.
 ## style.configuration
 
 Name unexplained literals and business constants. Inline obvious values.
-Externalize environment settings and validate at startup when appropriate.
+Externalize settings that vary by environment. Validate required values at startup.
 
 ## style.formatting
 
@@ -253,8 +254,8 @@ Never silently swallow failures.
 ## errors.representation
 
 Follow language and project idioms. Prefer explicit results for expected failures
-and exceptions for unexpected ones where appropriate. Use typed errors for
-programmatic distinctions and keep hierarchies simple.
+and exceptions for unexpected failures the caller cannot handle locally.
+Use simple typed errors when callers must distinguish causes.
 
 ## errors.propagation
 
@@ -263,9 +264,9 @@ application boundaries. Avoid empty catch-and-rethrow blocks.
 
 ## errors.retries
 
-Retry only transient failures when repetition is safe. Bound attempts and time,
-use exponential backoff with jitter where appropriate, avoid stacked retries and
-respect overall deadlines and cancellation.
+Retry transient failures only if repetition is safe. Bound attempts and time.
+Back off exponentially with jitter on remote retries. Avoid stacked retries.
+Respect deadlines and cancellation.
 
 ## errors.resilience
 
@@ -325,10 +326,9 @@ features and layer controls in proportion to risk.
 
 ## security.secrets
 
-Keep secrets out of code, logs, messages, tests and documentation. Use project
-secret management and fictitious values in example configuration. Immediately
-report exposure without repeating secrets and recommend revocation or rotation
-when appropriate.
+Keep secrets out of code, logs, messages, tests and docs. Use project secret
+management and fictitious examples. Report exposure immediately without
+repeating secrets. Recommend revocation or rotation if a credential may still work.
 
 ## security.access
 
@@ -351,8 +351,8 @@ expense.
 
 ## git.authorization
 
-Inspect repository status, history and diffs as needed. Commit or open pull
-requests only when requested. Push only with explicit authorization.
+Check status and diffs before committing. Use `git log` to trace changes.
+Commit or open pull requests only when requested. Push only with explicit authorization.
 
 ## git.branches
 
@@ -397,10 +397,9 @@ and obtain explicit approval before starting.
 
 ## docs.versioning
 
-Respect project versioning and favor Semantic Versioning when appropriate.
-Classify major, minor or patch impact where applicable, accounting for 0.x
-maturity. Document breaking changes and migrations. Obtain authorization before
-changing versions.
+Follow project versioning. Default to SemVer for public APIs. Classify changes
+as major, minor or patch under SemVer, accounting for 0.x. Document breaking
+changes and migrations. Obtain authorization before changing versions.
 
 ## docs.updates
 
@@ -437,7 +436,7 @@ Avoid unrelated edits.
 
 Check local code and versions first. Verify APIs against matching official docs
 or primary sources. Use Context7 when available and helpful. Inspect dependency
-sources as needed. Treat community advice as secondary. Never guess APIs.
+source if docs omit behavior. Treat community advice as secondary. Never guess APIs.
 
 ## workflow.delegation
 
@@ -470,9 +469,9 @@ critical work when authorized and feasible.
 
 ## workflow.delivery
 
-Report key decisions, checks, risks, verification gaps and usage as needed.
-Avoid repetition. Suggest out-of-scope improvements last without implementing
-them.
+Report key decisions, checks, risks and verification gaps. Show usage for changed
+commands or APIs. Avoid repetition. Suggest out-of-scope improvements last
+without implementing them.
 
 ## workflow.learning
 

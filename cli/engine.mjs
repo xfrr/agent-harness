@@ -82,7 +82,7 @@ function projectConfig(project, composition, profiles) {
 
 export function validateConfig(config,profiles) {
   const data = parse(config, {maxAliasCount:0})
-  const keys = ['version','profile','distribution','inline']
+  const keys = ['version','profile','distribution','inline','compactAgents']
   if (data?.version === 2) {
     if (!compatible(version(),data.requires)) throw Error('Incompatible CLI version. Check project requires and harness --version.')
     keys.push('requires')
@@ -90,6 +90,7 @@ export function validateConfig(config,profiles) {
   if (![1,2].includes(data?.version) || !profiles.includes(data.profile) ||
       Object.keys(data).some(key => !keys.includes(key)) ||
       (data.distribution !== undefined && !['full','progressive','hybrid'].includes(data.distribution)) ||
+      (data.compactAgents !== undefined && typeof data.compactAgents !== 'boolean') ||
       (data.distribution === 'hybrid' && data.profile !== 'coding') ||
       (data.inline !== undefined && (data.distribution !== 'hybrid' ||
         !Array.isArray(data.inline) || !data.inline.length || new Set(data.inline).size !== data.inline.length ||
@@ -199,6 +200,7 @@ export function compose({
   const result = {profile, rules, conflicts, traces, detection}
   if (progressive && !conflicts.length)
     result.deferred = supplements(groups,selected,new Map(traces.map(r => [r.id,r])))
+  if (native && config.compactAgents) result.compactAgents = true
   if (native && config.distribution === 'hybrid') result.inline = config.inline ?? ['git']
   return result
 }

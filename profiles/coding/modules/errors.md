@@ -21,8 +21,8 @@ Never silently swallow failures.
 ## errors.representation
 
 Follow language and project idioms. Prefer explicit results for expected failures
-and exceptions for unexpected ones where appropriate. Use typed errors for
-programmatic distinctions and keep hierarchies simple.
+and exceptions for unexpected failures the caller cannot handle locally.
+Use simple typed errors when callers must distinguish causes.
 
 ## errors.propagation
 
@@ -31,9 +31,9 @@ application boundaries. Avoid empty catch-and-rethrow blocks.
 
 ## errors.retries
 
-Retry only transient failures when repetition is safe. Bound attempts and time,
-use exponential backoff with jitter where appropriate, avoid stacked retries and
-respect overall deadlines and cancellation.
+Retry transient failures only if repetition is safe. Bound attempts and time.
+Back off exponentially with jitter on remote retries. Avoid stacked retries.
+Respect deadlines and cancellation.
 
 ## errors.resilience
 

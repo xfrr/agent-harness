@@ -260,3 +260,42 @@ Local architecture.
   assert.equal(base().match(/## architecture.style/g).length,1)
   assert.doesNotMatch(base(),/## git.message/)
 })
+
+test('compact AGENTS.md preserves each resolved rule and exact mandatory sections', async () => {
+  const {compose,validateConfig} = await import('../cli/engine.mjs')
+  const {distribution} = await import('../adapters/progressive.mjs')
+  const {adapters} = await import('../adapters/index.mjs')
+  const project = join(import.meta.dirname,'..')
+  const plan = compose({project,native:true})
+  const compact = read(join(project,'AGENTS.md'))
+  assert.equal(plan.compactAgents,true)
+  assert.ok(compact.trimEnd().split('\n').length <= 200)
+  assert.doesNotMatch(compact,/\b(?:as needed|when appropriate|where appropriate)\b/i)
+  assert.match(compact,/`\.\/cli\/harness\.mjs eval lint`/)
+  const ids = [...compact.matchAll(/^(?:## |- )([a-z][a-z0-9.]+)(?: — |$)/gm)].map(m => m[1])
+  const standard = distribution({...plan,compactAgents:false},Object.keys(adapters))
+  const original = standard.get('AGENTS.md')
+  assert.deepEqual(ids,[...original.matchAll(/^## (.+)$/gm)].map(m => m[1]))
+  for (const {id,strategy,active} of plan.rules) {
+    if (!ids.includes(id)) continue // Go guidance can be delivered separately.
+    const body = active.join('\n\n')
+    const exact = '## ' + id + '\n\n' + body + '\n'
+    if (strategy === 'restrict') assert.ok(compact.includes(exact),id)
+    const folded = body.replaceAll('\n',' ') + '\n'
+    assert.ok(compact.includes(exact) || compact.includes('- ' + id + ' — ' + folded) ||
+      compact.includes('## ' + id + '\n' + folded),id)
+  }
+  for (const [file,body] of distribution(plan,Object.keys(adapters)))
+    if (file !== 'AGENTS.md') assert.equal(body,standard.get(file),file)
+  assert.throws(() => validateConfig('version: 1\nprofile: coding\ncompactAgents: yes',['coding']))
+})
+
+test('compact output keeps Markdown blocks and multiple contributions intact', async () => {
+  const {distribution} = await import('../adapters/progressive.mjs')
+  const rules = [['First paragraph.\n\nSecond paragraph.'],['Steps\n- first\n- second'],
+    ['First  \nSecond'],['Base','Addition']].map((active,i) => ({
+      id:'sample.rule'+i,active,strategy:'merge',candidates:[{layer:'project'}]
+    }))
+  const render = compactAgents => distribution({compactAgents,rules},['codex']).get('AGENTS.md')
+  assert.equal(render(true),render(false))
+})

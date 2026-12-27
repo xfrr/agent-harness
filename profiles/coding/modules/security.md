@@ -16,10 +16,9 @@ features and layer controls in proportion to risk.
 
 ## security.secrets
 
-Keep secrets out of code, logs, messages, tests and documentation. Use project
-secret management and fictitious values in example configuration. Immediately
-report exposure without repeating secrets and recommend revocation or rotation
-when appropriate.
+Keep secrets out of code, logs, messages, tests and docs. Use project secret
+management and fictitious examples. Report exposure immediately without
+repeating secrets. Recommend revocation or rotation if a credential may still work.
 
 ## security.access
 

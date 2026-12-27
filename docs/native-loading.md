@@ -25,6 +25,18 @@ changing profiles or adding or removing technology markers. Clients can discover
 committed skills without installing the harness. Reload the workspace or start a
 new session after changing generated files.
 
+## Compact AGENTS.md
+
+This checkout enables `compactAgents: true` in `.harness/config.yaml`. The
+setting is optional and defaults to false. It groups adjacent plain rules by
+topic in the shared Codex and Cursor file. Rule IDs, order, mandatory sections
+and skill routing stay intact. Other destinations keep their standard layout.
+The 200-line check applies to this checkout. Longer consumer files are never
+truncated to meet it.
+
+Use the checkout CLI to sync this project. Older releases, including 1.1.0,
+reject the new key. Omit it when targeting an older binary.
+
 ## What loads when
 
 1. Sync detects markers in the consumer tree and resolves shared inputs. The
