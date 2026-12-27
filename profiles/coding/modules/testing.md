@@ -18,68 +18,66 @@ rules:
 
 ## testing.strategy
 
-Favor test-first development where useful, particularly for bugs and complex
-business logic. Adapt tests to task complexity.
+Favor test-first where useful, especially for bugs and complex business logic.
+Match tests to task complexity.
 
 ## testing.levels
 
-Use unit tests for isolated logic, integration tests for component boundaries and
-contract tests for external agreements. Cover critical flows end to end. Add smoke
-and performance checks where justified. Avoid redundant coverage.
+Unit-test isolated logic, integration-test boundaries and contract-test external
+agreements. Test critical flows end to end. Add justified smoke and performance
+checks. Avoid duplication.
 
 ## testing.coverage
 
-Respect project coverage thresholds. Use coverage reports to find gaps in critical
-behavior and scenarios. Review assertion quality alongside percentages.
+Honor coverage thresholds. Check reports for missing critical behaviors and
+scenarios. Review assertion quality alongside percentages.
 
 ## testing.regression
 
-Where feasible, reproduce the bug with a failing test before editing. Confirm it
-passes after the fix. Look for related defects and flag those outside scope.
+When feasible, reproduce bugs with failing tests before edits and confirm fixes
+pass. Check for related defects and flag those outside scope.
 
 ## testing.doubles
 
-Prefer fast, isolated, deterministic real implementations. Use test doubles at
-external, expensive or unpredictable boundaries. Avoid mocking internals. Use
-ephemeral environments or containers for realistic integration tests when
-warranted.
+Prefer fast, isolated, deterministic real implementations. Use doubles at
+external, costly or unpredictable boundaries. Avoid mocking internals. Use
+disposable environments or containers for realistic integration where warranted.
 
 ## testing.design
 
-Test observable behavior with independent, deterministic cases. Name each scenario
-and expected result. Focus each test on one responsibility. Use Arrange-Act-Assert
-or Given-When-Then and keep test logic simple.
+Test observable behavior independently and deterministically. Name scenarios and
+outcomes. Keep one focus and simple logic per test. Use Arrange-Act-Assert or
+Given-When-Then.
 
 ## testing.scenarios
 
 Select relevant success, boundary, invalid input, error, empty, null and numeric
-limit cases. Consider concurrency, races, idempotency, partial failures, timeouts,
-unavailable dependencies and access controls.
+limit cases. Consider concurrency, races, idempotency, partial failures,
+timeouts, unavailable dependencies and access controls.
 
 ## testing.legacy
 
-Characterize important untested behavior before changes. Improve affected coverage
-incrementally and report remaining risks.
+Characterize important untested behavior first. Improve affected coverage
+incrementally. Report residual risks.
 
 ## testing.execution
 
-Start with fast checks. Run the full suite when feasible or impact is significant.
-Include applicable lint, formatting, type checks, static analysis, builds and
-manual checks.
+Run fast checks first. Run the full suite when feasible or impact is
+significant. Include applicable lint, formatting, type checks, static analysis,
+builds and manual checks.
 
 ## testing.baseline
 
-Determine whether failures predate the change. Report existing failures and their
-impact. Fix only in-scope issues. Never weaken or disable checks just to make them
-pass.
+Identify and report pre-existing failures and impact. Fix in-scope issues only.
+Never weaken or disable checks to pass.
 
 ## testing.flakiness
 
-Investigate intermittent failures and report them even after a successful retry.
-Control clocks, randomness and shared state. Avoid arbitrary sleeps and test order
+Investigate and report intermittent failures even after successful retries.
+Control clocks, randomness and shared state. Avoid arbitrary sleeps and order
 dependencies.
 
 ## testing.completion
 
-Verify acceptance criteria and update tests. Inspect the final diff for secrets,
-temporary files and unrelated changes. Identify blockers and unmet requirements.
+Verify acceptance criteria. Update tests. Check the final diff for secrets,
+temporary files and unrelated changes. Report blockers and unmet requirements.

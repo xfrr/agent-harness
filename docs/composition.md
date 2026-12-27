@@ -19,7 +19,8 @@ The [coding profile](coding-profile.md) groups multiple Markdown files into one 
 Resolve Core, profile and personal paths relative to the harness. Resolve both
 `.harness/` paths relative to the consumer root. Reject paths escaping their roots.
 A project config requires version 1 and one allowlisted profile identifier.
-The optional [distribution](native-loading.md) is full or progressive.
+The optional [distribution](native-loading.md) is full, progressive or hybrid.
+Only hybrid coding projects accept an optional inline topic list.
 Use the explicitly selected session profile first, then the project selection.
 With neither, omit the profile. The profile named `personal` is a domain profile,
 distinct from the private preferences layer. Never load arbitrary project paths.

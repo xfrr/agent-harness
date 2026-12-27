@@ -1,0 +1,13 @@
+core: 550
+profile: 4300
+module: 460
+skill: 530
+initial:
+  full: 5100
+  progressive: 3700
+  hybrid: 4000
+overrides:
+  module:
+    base/workflow: 465
+  skill:
+    git: 375

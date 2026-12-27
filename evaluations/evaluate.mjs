@@ -17,13 +17,14 @@ try {
     console.log('Suite',report.suite)
     console.log('Modeled mean instruction tokens (o200k_base) and baseline restrictions. Last three columns use observations only.')
     console.table(report.summary)
+    if (report.regressions.length) console.table(report.regressions)
     if (report.observed.runs.length) {
       console.table(report.observed.runs)
-      console.log('Measured deltas (progressive minus full)')
+      console.log('Measured deltas (selected mode minus full)')
       console.table(report.observed.pairs)
     }
   }
-  if (report.observed.runs.some(r => r.compliant === false || r.missed?.length || r.extra?.length))
+  if (report.regressions.length || report.observed.runs.some(r => r.compliant === false || r.missed?.length || r.extra?.length))
     process.exitCode = 1
 } catch (error) {
   console.error(error instanceof SyntaxError ? 'Invalid evaluation input' : error.message)

@@ -107,13 +107,14 @@ function apply(files,cmd,dry,user,prune) {
 
 export function runNative([cmd,...args]) {
   const {values:v} = parseArgs({args,options:{
-    progressive:{type:'boolean'}, prune:{type:'boolean'}, project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
+    hybrid:{type:'boolean'}, progressive:{type:'boolean'}, prune:{type:'boolean'}, project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
     'dry-run':{type:'boolean'}, help:{type:'boolean'}
   }})
   if (v.help) {
-    console.log('init [--project DIR] [--progressive] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
+    console.log('init [--project DIR] [--progressive | --hybrid] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
     return 0
   }
+  if (v.hybrid && (cmd !== 'init' || v.progressive)) throw Error('Use --hybrid with init only and without --progressive')
   if (v.progressive && cmd !== 'init') throw Error('Use --progressive with init only')
   if (v.prune && (cmd !== 'sync' || v.user)) throw Error('Use --prune with project sync only')
   const dry = v['dry-run']
@@ -139,7 +140,7 @@ export function runNative([cmd,...args]) {
     if (cmd === 'init') {
       if (v.agent !== undefined) throw Error('init is agent independent')
       files.set(join(dir,'.harness/config.yaml'),{body:'version: 1\nprofile: coding\n' +
-        (v.progressive ? 'distribution: progressive\n' : '')})
+        (v.hybrid ? 'distribution: hybrid\n' : v.progressive ? 'distribution: progressive\n' : '')})
     } else {
       const plan = compose({project:dir,native:true})
       if (plan.conflicts.length) throw Error('Resolve composition conflicts before syncing')

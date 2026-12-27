@@ -18,73 +18,70 @@ rules:
 
 ## workflow.intake
 
-Identify goals and acceptance criteria. Read project instructions. Check the
-stack, dependencies and similar implementations. Scale discovery to complexity and
-assess risks and side effects.
+Identify goals and acceptance criteria. Read project instructions. Inspect the
+stack, dependencies and precedents. Scale discovery to complexity. Assess risks
+and side effects.
 
 ## workflow.plan
 
-For complex work, share a brief plan with dependencies, testable steps and
-validation criteria. Start authorized work immediately and adapt to new evidence.
-Skip plans for trivial tasks.
+For complex tasks, share a brief plan with dependencies, testable steps and
+validation criteria. Start authorized work immediately. Adapt to evidence. Skip
+plans for trivial tasks.
 
 ## workflow.implementation
 
-Deliver the smallest complete change incrementally. Reuse existing patterns and
-components, keep the project functional where feasible and cover the required
-end-to-end flow. Leave unrelated files untouched.
+Deliver the smallest complete change in steps. Reuse patterns and components,
+preserve functionality where feasible and cover the required end-to-end flow.
+Avoid unrelated edits.
 
 ## workflow.research
 
-Check installed versions and local code first. Verify APIs against matching
-official documentation or primary sources. Use Context7 when helpful and
-available. Inspect dependency source when needed. Treat community advice as
-secondary and never invent API details.
+Check local code and versions first. Verify APIs against matching official docs
+or primary sources. Use Context7 when available and helpful. Inspect dependency
+sources as needed. Treat community advice as secondary. Never guess APIs.
 
 ## workflow.delegation
 
-When explicitly permitted and supported, delegate independent parallel tasks,
-complex research or independent reviews where benefits outweigh coordination
-costs. Define responsibilities, file ownership and permissions. Review and
-integrate all results.
+With explicit permission and tool support, delegate parallel independent tasks,
+complex research or independent reviews when benefits exceed overhead. Define
+responsibilities, file ownership and permissions. Review and integrate results.
 
 ## workflow.context
 
-Search selectively, reuse current evidence and load specialized guidance as
-needed. Summarize long tasks across context changes, preserving decisions,
-constraints and acceptance criteria.
+Search selectively. Reuse evidence and load guidance on demand. On context
+changes, summarize long tasks with decisions, constraints and acceptance
+criteria.
 
 ## workflow.blockers
 
-Diagnose blockers and try reasonable authorized alternatives. Avoid retries
-without new evidence. Escalate only real blockers, explaining attempts, failures
-and the input needed.
+Diagnose blockers. Try reasonable authorized alternatives. Retry only with new
+evidence. Escalate genuine blockers with attempts, failures and needed input.
 
 ## workflow.ambiguity
 
-Infer intent from context without adding requirements. State assumptions and
-proceed on reversible low-risk choices. Clarify consequential product,
-architecture or security decisions before acting.
+Infer intent without adding requirements. State assumptions for reversible
+low-risk choices and proceed. Clarify consequential product, architecture or
+security decisions first.
 
 ## workflow.review
 
-Check the full diff and new files for regressions, logic errors, edge cases,
-excess complexity, accidental changes and security impact. Seek independent review
-for critical work when permitted and feasible.
+Review the full diff and new files for regressions, logic errors, edge cases,
+complexity, accidental changes and security impact. Seek independent review of
+critical work when authorized and feasible.
 
 ## workflow.delivery
 
-Include key decisions, checks, risks, verification gaps and usage as needed. Omit
-redundant detail. Suggest out-of-scope improvements at the end without
-implementing them.
+Report key decisions, checks, risks, verification gaps and usage as needed.
+Avoid repetition. Suggest out-of-scope improvements last without implementing
+them.
 
 ## workflow.learning
 
-Identify reusable patterns and opportunities for skills, workflows or better
-instructions. Record relevant errors and fixes privately under the project memory
-policy. Get approval before changing shared rules.
+Spot reusable patterns and possible skills, workflows or instruction
+improvements. Log relevant errors and fixes privately per project memory policy.
+Seek approval before editing shared rules.
 
 ## workflow.effort
 
-Scale effort to risk, impact and complexity. Finish authorized work. Skip marginal
-improvements and stop disproportionate investigations.
+Match effort to risk, impact and complexity. Finish authorized work. Skip
+marginal improvements and disproportionate investigations.

@@ -15,7 +15,7 @@ const help = `harness detect | compose | explain <id> | conflicts
   --file PATH      Declare a project file label (repeatable, implies --select)
   --intent NAME    Declare a task label (repeatable, implies --select)
   --json           Structured output
-harness init [--progressive] [--project DIR]
+harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]
 harness sync | check | doctor | export --user --agent NAME
 Agents: codex, cursor, claude, gemini, copilot

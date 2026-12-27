@@ -16,7 +16,9 @@ Full mode includes every module. This checkout uses [progressive sync](native-lo
 output, use [activation selectors](activation.md). Marking a module as conditional
 does not remove restrictions or explicitly always-active rules inside it.
 
-## Audit baseline
+See [context budgets](context.md) for phase 7 compaction and regression checks.
+
+## Phase 2 audit baseline
 
 All 113 original IDs retain their scopes and composition strategies. Of these,
 74 bodies are unchanged, including all eight restrictions. The other 39 were

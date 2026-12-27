@@ -1,0 +1,14 @@
+{
+  "revision": "46b5add",
+  "suite": "b6566a18ab33beca2132793acafe801a35d6816542946c32abb4ac9b6395450a",
+  "metadata": "6d0b9d3a5f18abf5a3ec42b13b0d726335b4df69522977fb0d87f3a137de5cba",
+  "restrictions": "f11a5f4537621eedadbcae2a31cafd07ba3c09003a2ac370519c4eb98c34fe28",
+  "means": {
+    "codex": 3888,
+    "cursor": 3895,
+    "gemini": 3888,
+    "copilot": 3893,
+    "claude": 3882
+  },
+  "full": 4907
+}

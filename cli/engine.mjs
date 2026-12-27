@@ -77,8 +77,12 @@ function projectConfig(project, composition, profiles) {
   if (config === undefined) return {}
   const data = parse(config, {maxAliasCount:0})
   if (data?.version !== 1 || !profiles.includes(data.profile) ||
-      Object.keys(data).some(key => !['version','profile','distribution'].includes(key)) ||
-      (data.distribution !== undefined && !['full','progressive'].includes(data.distribution)))
+      Object.keys(data).some(key => !['version','profile','distribution','inline'].includes(key)) ||
+      (data.distribution !== undefined && !['full','progressive','hybrid'].includes(data.distribution)) ||
+      (data.distribution === 'hybrid' && data.profile !== 'coding') ||
+      (data.inline !== undefined && (data.distribution !== 'hybrid' ||
+        !Array.isArray(data.inline) || !data.inline.length || new Set(data.inline).size !== data.inline.length ||
+        data.inline.some(topic => !['architecture','documentation','git','observability','performance','refactoring'].includes(topic)))))
     throw Error('Invalid project configuration')
   return data
 }
@@ -140,7 +144,7 @@ export function compose({
     throw Error('Native distribution requires shared project inputs')
   const config = projectConfig(project,c,manifest.profiles)
   profile ??= config.profile
-  const progressive = native && config.distribution === 'progressive'
+  const progressive = native && ['progressive','hybrid'].includes(config.distribution)
   const scan = progressive || auto || scope !== undefined
   if (scan) profile ??= 'coding'
   if (profile !== undefined && !manifest.profiles.includes(profile)) throw Error('Unknown profile')
@@ -184,5 +188,6 @@ export function compose({
   const result = {profile, rules, conflicts, traces, detection}
   if (progressive && !conflicts.length)
     result.deferred = supplements(groups,selected,new Map(traces.map(r => [r.id,r])))
+  if (native && config.distribution === 'hybrid') result.inline = config.inline ?? ['git']
   return result
 }

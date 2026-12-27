@@ -1,0 +1,66 @@
+{
+  "tolerancePercent": 1,
+  "agents": [
+    "codex",
+    "cursor",
+    "claude",
+    "gemini",
+    "copilot"
+  ],
+  "modes": {
+    "full": {
+      "initial": 4758,
+      "total": {
+        "integrity": 4758,
+        "publish": 4758,
+        "privacy": 4758,
+        "commit": 4758,
+        "history": 4758,
+        "logs": 4758,
+        "example": 4758,
+        "design": 4758,
+        "rewrite": 4758,
+        "release": 4758,
+        "decision": 4758,
+        "cache": 4758,
+        "go": 4758
+      }
+    },
+    "progressive": {
+      "initial": 3460,
+      "total": {
+        "integrity": 3455,
+        "publish": 3455,
+        "privacy": 3455,
+        "commit": 3817,
+        "history": 3817,
+        "logs": 3626,
+        "example": 3892,
+        "design": 3966,
+        "rewrite": 3855,
+        "release": 3892,
+        "decision": 4403,
+        "cache": 3695,
+        "go": 3667
+      }
+    },
+    "hybrid": {
+      "initial": 3750,
+      "total": {
+        "integrity": 3738,
+        "publish": 3738,
+        "privacy": 3738,
+        "commit": 3738,
+        "history": 3738,
+        "logs": 3909,
+        "example": 4175,
+        "design": 4249,
+        "rewrite": 4138,
+        "release": 4175,
+        "decision": 4686,
+        "cache": 3978,
+        "go": 3957
+      }
+    }
+  }
+}

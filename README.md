@@ -59,6 +59,7 @@ memory storage and periodic reviews remain pending.
 
 ## Distribution evaluation
 
+Use `npm run budget` for [context limits and hybrid routing](docs/context.md).
 Run `npm run evaluate` after installing development dependencies. The [evaluation
 guide](evaluations/distribution.md) covers offline comparisons, disposable projects,
 skill selection, restriction checks and measured client observations.

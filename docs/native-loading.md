@@ -77,3 +77,27 @@ unmanaged files are retained. The removal option is explicit. Writes are sequent
 Prefer syncing all five adapters. With --agent, shared destinations still affect
 every reader of that path. Switching mode for only one agent can leave other
 entry points or skill references out of date. Check all destinations afterward.
+
+## Hybrid distribution
+
+For new coding projects, use `harness init --hybrid`. For an existing coding project,
+edit the distribution field. This example keeps Git in the entry point.
+
+```yaml
+version: 1
+profile: coding
+distribution: hybrid
+inline: [git]
+```
+
+Omit inline to get the same Git preset. Supply a nonempty list of distinct topics
+to replace that preset. Choose architecture, documentation, git, observability,
+performance or refactoring. Hybrid retains progressive technology routing and
+task-specific project skills. An inline topic retains its task conditions and
+leaves the discovery catalog. The resolver still applies overrides and restrictions
+before distribution. Session selectors remain unchanged. Other profiles and modes
+reject inline. Use progressive to defer all eligible topics.
+
+Run `harness sync --dry-run` before migrating. Review obsolete generated skills
+and use the explicit cleanup procedure above. Recheck all clients after migration.
+See the [context budgets](context.md) before choosing a preset.

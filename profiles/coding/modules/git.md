@@ -22,28 +22,28 @@ requests only when requested. Push only with explicit authorization.
 
 ## git.branches
 
-Follow the repository branching strategy. Avoid direct work on protected branches.
-Use dedicated branches for significant changes when authorized.
+Follow project branching strategy. Avoid direct work on protected branches. Use
+dedicated branches for significant changes when authorized.
 
 ## git.branchname
 
-Follow repository conventions. Default to a type prefix and a descriptive English
-kebab-case name. Include the task ID when available.
+Follow project conventions. Default to a type prefix and descriptive English
+kebab-case name. Include available task IDs.
 
 ## git.message
 
-Follow repository conventions. Default to Conventional Commits with a concise
-English imperative summary. Include a scope when informative.
+Follow project conventions. Default to Conventional Commits with a concise
+English imperative summary. Add informative scopes.
 
 ## git.atomicity
 
-Keep each commit focused on one logical change with its tests and functional when
+Focus each commit on one logical change with tests. Keep it functional where
 feasible. Separate independent refactoring and formatting from behavior changes.
 
 ## git.workspace
 
-Review Git status and relevant diffs before editing. Preserve staged and unstaged
-work. Never auto-stash user changes. Continue around unrelated edits.
+Review status and relevant diffs first. Preserve staged and unstaged work. Never
+auto-stash. Work around unrelated edits.
 
 ## git.sensitive
 
@@ -54,25 +54,24 @@ releases.
 
 ## git.staging
 
-Review the diff, stage specific files or hunks and avoid indiscriminate git add .
-or git add -A. Inspect the final staged diff for secrets, temporary files,
-accidental artifacts and unrelated changes before committing.
+Review diffs. Stage specific files or hunks. Avoid blanket git add . or git add
+-A. Check staged changes for secrets, temporary files, accidental artifacts and
+unrelated edits.
 
 ## git.conflicts
 
-Understand both sides of a merge. Resolve trivial in-scope conflicts without
-losing intended behavior. Avoid blanket side selection. Ask about ambiguous
-functional or architectural choices and rerun relevant checks.
+Understand both sides. Resolve trivial in-scope conflicts preserving intent.
+Avoid blanket side selection. Clarify ambiguous functional or architectural
+choices. Rerun relevant checks.
 
 ## git.pullrequest
 
-Use the repository template and a concise English title. Briefly explain purpose,
-motivation, changes, verification, risks, breaking changes and migrations. Link
-relevant issues or tasks.
+Use the repo template and concise English title. Summarize purpose, motivation,
+changes, verification, risks, breaking changes and migrations. Link relevant
+issues or tasks.
 
 ## git.review
 
-Prioritize defects and regressions. Assess security, performance, maintainability
-and test gaps. Order findings by severity, distinguish blockers from suggestions,
-cite files and lines and suggest fixes where possible. Skip style issues already
-covered by tooling.
+Prioritize defects and regressions. Check security, performance, maintainability
+and test gaps. Rank by severity. Distinguish blockers from suggestions. Cite
+files and lines. Suggest fixes when feasible. Skip tool-covered style issues.

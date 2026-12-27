@@ -18,69 +18,66 @@ rules:
 
 ## style.language
 
-Default to English for identifiers, comments and technical documentation. Respect
-established project language and preserve domain terms when translation would
-introduce ambiguity.
+Default to English identifiers, comments and technical docs. Respect project
+language. Preserve domain terms if translation risks ambiguity.
 
 ## style.naming
 
-Choose descriptive, idiomatic names proportional to their scope. Use only familiar
-abbreviations. Replace vague labels such as Manager, Handler, Utils or Data when a
-more precise name exists.
+Choose descriptive, idiomatic names suited to scope. Use familiar abbreviations
+only. Prefer precise names over Manager, Handler, Utils or Data.
 
 ## style.functions
 
-Give each function one primary responsibility and a consistent level of
-abstraction. Split by cognitive complexity. Minimize parameters, group related
-concepts and avoid boolean flags that switch behavior.
+Keep one main responsibility and abstraction level per function. Split by
+cognitive complexity. Minimize parameters, group related concepts and avoid
+behavior-switching booleans.
 
 ## style.flow
 
-Favor guard clauses and early returns when clearer. Avoid deep nesting, nested
+Prefer guards and early returns for clarity. Avoid deep nesting, nested
 ternaries and opaque expressions. Name complex conditions with descriptive
 variables or predicates.
 
 ## style.mutability
 
-Prefer pure functions and immutable data. Isolate side effects from business
-logic. Allow local mutation when it simplifies code or improves performance.
+Prefer pure functions and immutable data. Separate side effects from business
+logic. Mutate locally for simplicity or performance.
 
 ## style.comments
 
-Clarify code first. Use comments to explain rationale, constraints, invariants,
-exceptions and surprising behavior. Avoid repeating the code.
+Clarify code first. Explain rationale, constraints, invariants, exceptions and
+surprises in comments. Avoid restating code.
 
 ## style.types
 
-Where supported, prefer strict static typing. Avoid unsafe catch-all types. Use
-inference for obvious local types and explicit types at public and module
-boundaries. Encode constraints to prevent invalid states.
+Prefer strict static typing where supported. Avoid unsafe catch-all types. Infer
+obvious local types. Type public and module boundaries explicitly. Encode
+constraints against invalid states.
 
 ## style.absence
 
-Represent absence explicitly, avoid needless nulls and require proven invariants
-for non-null assertions. Skip redundant checks inside validated boundaries.
+Express absence explicitly. Avoid needless nulls. Require proven invariants for
+non-null assertions. Skip redundant checks within validated boundaries.
 
 ## style.configuration
 
-Name unexplained literals and business constants. Keep self-evident values inline.
-Separate environment-specific configuration from code and validate it at startup
-when appropriate.
+Name unexplained literals and business constants. Inline obvious values.
+Externalize environment settings and validate at startup when appropriate.
 
 ## style.formatting
 
-Follow project formatters and linters, falling back to official language
-conventions. Limit formatting to relevant changes. Suggest formatting and static
-analysis tools when missing.
+Follow project formatters and linters. Fall back to official language
+conventions. Format only affected code. Suggest missing formatting and static
+analysis tools.
 
 ## style.cleanup
 
-Remove code made obsolete by the authorized change. Flag unrelated dead code
-separately. Avoid commented-out code, unfinished features, mocks and placeholders
-in production. Give each TODO a reason and a concrete next action.
+Remove code obsoleted by this change. Flag unrelated dead code. Exclude
+commented-out code, unfinished features, mocks and placeholders from production.
+Explain each TODO and its next step.
 
 ## style.compatibility
 
 Preserve public contracts. Identify consumers, obtain approval for breaking
-changes and propose necessary migrations. Avoid speculative support for unreleased
+changes and propose migrations. Avoid speculative support for unreleased
 versions.

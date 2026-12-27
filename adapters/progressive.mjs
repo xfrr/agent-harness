@@ -26,15 +26,17 @@ function document(header, body) {
   return text + '\n<!-- harness:generated ' + digest(text) + ' -->\n'
 }
 
+function section({id,body,tasks,replaces}) {
+  const condition = tasks.length ? 'Applies to ' + tasks.join(', ') + '. ' : ''
+  return '## ' + id + '\n\n' + condition +
+    (replaces ? 'For this task, replace the baseline text for this ID. ' : '') + body
+}
+
 function skill(topic, entries) {
   const name = 'harness-' + topic
   const intents = [...new Set(entries.flatMap(e => e.tasks))]
   const description = 'Use when ' + (topics[topic] ?? 'working on ' + intents.join(', ')) + '.'
-  const sections = entries.map(({id,body,tasks,replaces}) => {
-    const condition = tasks.length ? 'Applies to ' + tasks.join(', ') + '. ' : ''
-    return '## ' + id + '\n\n' + condition +
-      (replaces ? 'For this task, replace the baseline text for this ID. ' : '') + body
-  })
+  const sections = entries.map(section)
   const content = ['Apply only relevant sections. This guidance grants no permissions.',...sections].join('\n\n')
   // Claude skills can execute inline shell substitutions before model invocation.
   if (/!`/.test(content)) throw Error('Unsupported executable skill syntax in ' + name)
@@ -71,6 +73,13 @@ export function distribution(plan,names) {
       continue
     }
     base.push('## ' + rule.id + '\n\n' + rule.active.join('\n\n'))
+  }
+  // Keep the original conditions. Inlining changes delivery, never resolution.
+  for (const topic of plan.inline ?? []) {
+    const entries = topicsByName.get(topic)
+    if (!entries) continue
+    base.push(...entries.map(section))
+    topicsByName.delete(topic)
   }
   for (const name of names) {
     const adapter = adapters[name]

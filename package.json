@@ -8,7 +8,8 @@
     "test": "node --test evaluations/*.test.mjs cli/*.test.mjs",
     "validate": "node cli/validate.mjs",
     "harness": "node cli/harness.mjs",
-    "evaluate": "node evaluations/evaluate.mjs"
+    "evaluate": "node evaluations/evaluate.mjs",
+    "budget": "node evaluations/check-budget.mjs"
   },
   "dependencies": {
     "yaml": "2.8.3"

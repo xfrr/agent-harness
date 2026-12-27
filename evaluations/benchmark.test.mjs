@@ -12,7 +12,7 @@ const run = {agent:'codex',id:'commit',mode:'progressive',input:120,cached:40,ou
 const observed = (...runs) => score(report,{suite:report.suite,runs})
 const lookup = (agent,id) => report.rows.find(r => r.agent === agent && r.id === id)
 
-test('compares both modes for every agent and covers every restriction', () => {
+test('compares all three modes for every agent and covers every restriction', () => {
   assert.equal(report.rows.length,65)
   assert.equal(report.required.length,11)
   for (const row of report.rows) {
@@ -40,7 +40,7 @@ test('scores omissions, extras, failures and paired token deltas', () => {
     {...run,mode:'full',skills:[],input:110,cached:0})
   assert.deepEqual(result.runs[0].missed,['git'])
   assert.deepEqual(result.runs[0].extra,['architecture'])
-  assert.deepEqual(result.pairs,[{agent:'codex',id:'commit',inputDelta:10,uncachedDelta:-30,outputDelta:0}])
+  assert.deepEqual(result.pairs,[{agent:'codex',id:'commit',mode:'progressive',inputDelta:10,uncachedDelta:-30,outputDelta:0}])
   const stats = summary({...report,observed:result})[0]
   assert.equal(stats.compliant,'1/2')
   assert.equal(stats.exactSkills,'1/2')
@@ -76,4 +76,37 @@ test('CLI exports reproducible fixtures without overwriting an existing director
   assert.equal(JSON.parse(result.stdout).suite,report.suite)
   assert.match(readFileSync(join(folder,'node/progressive/AGENTS.md'),'utf8'),/harness-<topic>/)
   assert.equal(cli().status,2)
+})
+
+test('hybrid retains non-Git routing and separates measured mode comparisons', () => {
+  for (const row of report.rows) {
+    assert.deepEqual(row.hybrid.skills,row.progressive.skills.filter(topic => topic !== 'git'))
+    assert.ok(row.hybrid.initial > row.progressive.initial)
+    if (row.id === 'commit') assert.ok(row.hybrid.total < row.progressive.total)
+  }
+  const result = observed({...run,mode:'full',skills:[]},run,{...run,mode:'hybrid',skills:[]})
+  assert.deepEqual(result.pairs.map(p => p.mode),['progressive','hybrid'])
+  assert.deepEqual(result.runs[2].missed,[])
+})
+
+test('all modes respect token baselines and retain coverage', async () => {
+  const { regressions } = await import('./contract.mjs')
+  assert.deepEqual(report.regressions,[])
+  assert.throws(() => regressions(report.rows.slice(1)),/Missing cases/)
+  const rows = structuredClone(report.rows)
+  rows[0].hybrid.total += 200
+  rows[1].progressive.initial += 200
+  assert.deepEqual(regressions(rows).map(r => r.metric),['initial','total'])
+})
+
+test('compaction improves the phase 6 means without reusing historical observations', () => {
+  const snapshot = name => JSON.parse(readFileSync(join(import.meta.dirname,name),'utf8'))
+  const previous = snapshot('phase6.json')
+  const historical = snapshot('codex-sample.json')
+  assert.equal(historical.suite,previous.suite)
+  assert.throws(() => score(report,historical),/this suite/)
+  for (const row of summary({...report,observed:{runs:[]}})) {
+    assert.ok(row.full < previous.full)
+    assert.ok(row.progressive < previous.means[row.agent])
+  }
 })

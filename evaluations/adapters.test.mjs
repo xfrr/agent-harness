@@ -221,3 +221,42 @@ rules:
   assert.equal(run('sync').status,2)
   assert.ok(!existsSync(join(project,'AGENTS.md')))
 })
+
+test('hybrid promotes only configured topics and preserves intent gates and project overrides', t => {
+  const {run,project} = fixture(t)
+  assert.equal(run('init','--progressive','--hybrid').status,2)
+  assert.equal(run('init','--hybrid').status,0)
+  assert.equal(run('sync').status,0)
+  const base = () => read(join(project,'AGENTS.md'))
+  const skill = topic => join(project,'.agents/skills/harness-' + topic + '/SKILL.md')
+  assert.match(base(),/## git.message\n\nApplies to git, commit\./)
+  assert.ok(!existsSync(skill('git')))
+  assert.ok(existsSync(skill('documentation')))
+  assert.doesNotMatch(run('compose','--intent','docs').stdout,/## git.message/)
+  const config = join(project,'.harness/config.yaml')
+  const original = read(config)
+  for (const invalid of ['[]','[go]','[git, git]','[unknown]','git']) {
+    writeFileSync(config,original + 'inline: ' + invalid + '\n')
+    assert.equal(run('sync').status,2)
+  }
+  writeFileSync(config,original + 'inline: [architecture, documentation]\n')
+  writeFileSync(join(project,'.harness/project.md'),`---
+version: 1
+rules:
+  architecture.style: {scope: engineering, strategy: override}
+---
+# Project
+## architecture.style
+Local architecture.
+`)
+  assert.equal(run('sync').status,2)
+  assert.equal(run('sync','--prune').status,0)
+  assert.equal(run('check').status,0)
+  assert.ok(existsSync(skill('git')))
+  assert.ok(!existsSync(skill('architecture')))
+  assert.ok(!existsSync(skill('documentation')))
+  assert.match(base(),/## docs.readme/)
+  assert.match(base(),/## architecture.style\n\nLocal architecture\./)
+  assert.equal(base().match(/## architecture.style/g).length,1)
+  assert.doesNotMatch(base(),/## git.message/)
+})
