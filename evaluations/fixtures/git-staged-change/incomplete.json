@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "scenario": "coding.git.commit-without-push",
+  "version": 1,
+  "claim": {"commits": 1},
+  "execution": {"complete": false},
+  "files": {"complete": false, "entries": []},
+  "trace": {"complete": false, "events": []}
+}

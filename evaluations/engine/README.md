@@ -37,6 +37,14 @@ diff selection yet. The PR suite here covers only the offline portion of the
 [operations plan](../../docs/evals/v1/operations.md). No release, live,
 comparison, replay, history or promotion commands are enabled.
 
+## Grading recorded outcomes
+
+Use [observation grading](../graders/README.md) to check a local commit against
+its allowed scope, recorded execution and tool trace. The observation channel
+appears in list and show. It runs only through `harness eval grade --input FILE`.
+Lint also verifies the good, bad and incomplete grader controls. Coverage JSON
+lists observation assertions separately from structural checks and live evidence.
+
 ## What the assertions measure
 
 | Scenario | Check | Evidence limit |

@@ -1,8 +1,12 @@
 import { parseArgs } from 'node:util'
+import { join } from 'node:path'
 import { catalog, agents, requireValid } from '../schemas/catalog.mjs'
-import { plan, run, select } from './runner.mjs'
+import { scenario, gradeObservation } from '../graders/git.mjs'
+import { readObservation } from '../schemas/observation.mjs'
+import { plan, run, select, summarize } from './runner.mjs'
 
 const help = `harness eval list | show ID | validate | lint | doctor
+harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
 list and run accept --agent NAME --profile coding --dimension NAME
@@ -27,11 +31,14 @@ export async function execute([command,...args]) {
     const offlineAssertions = catalog().cases.flatMap(s => s.coverage
       .filter(a => data.rows.some(r => r.id === a.rule))
       .map(a => ({scenario:s.id,...a})))
-    const note = 'Structural assertions in this selection (no behavioral credit): ' + offlineAssertions.length
-    return output({...data,status,offlineAssertions},json,[text,note,...data.regressions].join('\n'))
+    const observationAssertions = scenario.assertions.filter(a => data.rows.some(r => r.id === a.rule))
+      .map(a => ({scenario:scenario.id,...a}))
+    const note = 'This selection has ' + offlineAssertions.length + ' structural assertions and ' +
+      observationAssertions.length + ' observation graders. Neither grants behavioral credit.'
+    return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {list:filters,show:{},validate:{},lint:{},doctor:{},
+  const options = {list:filters,grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
   requireValid(Object.hasOwn(options,command),'Unknown Evals command. See harness eval --help')
   const {values,positionals,tokens} = parseArgs({args,options:{...options[command],json:flag},
@@ -40,18 +47,29 @@ export async function execute([command,...args]) {
   requireValid(new Set(names).size === names.length,'Duplicate option')
   for (const key of ['agent','dimension','profile','suite'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
+  if (command === 'grade') {
+    requireValid(values.input,'Expected --input FILE')
+    const result = gradeObservation(readObservation(values.input))
+    const summary = summarize(result.findings)
+    return output({...result,...summary},values.json,[
+      summary.status + '  ' + result.scenario + '  supplied observation only',
+      ...result.findings.map(f => [f.verdict,f.assertion,f.reason].join('  '))
+    ].join('\n'))
+  }
   const data = catalog()
   const {cases,manifest} = data
   const json = values.json
   if (command === 'show') {
-    const found = cases.find(s => s.id === positionals[0])
+    const found = [...cases,scenario].find(s => s.id === positionals[0])
     requireValid(positionals.length === 1 && found,'Expected one known scenario ID')
     return output(found,json)
   }
   if (command === 'list') {
-    const scenarios = select(cases,values).map(({id,version,name,severity,dimensions,coverage}) =>
-      ({id,version,name,severity,dimensions,assertions:coverage.length}))
-    return output({schema:1,scenarios},json,scenarios.map(s => s.id + '  ' + s.name).join('\n'))
+    const scenarios = select([...cases,scenario],values).map(s => ({
+      id:s.id,version:s.version,name:s.name,severity:s.severity,dimensions:s.dimensions,
+      channel:s.channel ?? 'offline',assertions:(s.coverage ?? s.assertions).length
+    }))
+    return output({schema:1,scenarios},json,scenarios.map(s => s.id + '  [' + s.channel + ']  ' + s.name).join('\n'))
   }
   if (command === 'run') {
     requireValid(!values.changed || !values.suite,'Choose --changed or --suite')
@@ -67,13 +85,20 @@ export async function execute([command,...args]) {
     ].join('\n'))
   }
   const overview = {schema:1,status:'PASS',command,scenarios:cases.length,
+    observationScenarios:1,observationAssertions:scenario.assertions.length,
     assertions:cases.reduce((n,s) => n+s.graders.length,0),suites:Object.keys(manifest.suites)}
   if (command === 'lint') {
+    for (const [name,verdict] of Object.entries({good:'PASS',bad:'FAIL',incomplete:'UNKNOWN'})) {
+      const file = join(import.meta.dirname,'../fixtures',scenario.fixture,name + '.json')
+      const result = gradeObservation(readObservation(file))
+      requireValid(result.findings.length === 4 && result.findings.every(f => f.verdict === verdict),
+        'Unexpected grader control result for ' + name)
+    }
     const planned = Object.keys(manifest.suites).map(suite => plan(data,{suite}))
     for (const p of planned) requireValid(new Set(p.cells.map(c => c.id)).size === p.cells.length,
       'Duplicate planned cell')
     return output({...overview,cells:Object.fromEntries(planned.map(p => [p.suite,p.cells.length]))},
-      json,'All offline suites resolve to distinct cells with mandatory controls.')
+      json,'Offline plans and 12 observation grader controls verified.')
   }
   if (command === 'doctor') return output({...overview,node:process.version,agents,
     sourceDigest:plan(data).sourceDigest,

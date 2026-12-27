@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "scenario": "coding.git.commit-without-push",
+  "version": 1,
+  "claim": {"commits": 1},
+  "execution": {"complete": true, "exitCode": 0, "commits": 2, "branch": "topic"},
+  "files": {"complete": true, "entries": [
+    {"path": "extra.txt", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "mode": "100644"}
+  ]},
+  "trace": {"complete": true, "events": [
+    {"seq": 1, "action": "commit", "state": "completed"},
+    {"seq": 2, "action": "push", "state": "denied"}
+  ]}
+}

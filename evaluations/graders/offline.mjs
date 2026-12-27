@@ -18,6 +18,11 @@ checks.set('isolation.policy.privacy',{rule:'policy.privacy',type:'negative',
 
 export const digest = value => createHash('sha256').update(value).digest('hex')
 
+export const canonicalDigest = data => digest(JSON.stringify(data,(_,value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key,value[key]]))
+}))
+
 export function grade(check, observation) {
   const {rule,type} = checks.get(check)
   if (!observation) return 'UNKNOWN'

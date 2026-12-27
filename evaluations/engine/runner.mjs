@@ -7,13 +7,9 @@ import { parse } from 'yaml'
 import { profileFiles, read } from '../../cli/engine.mjs'
 import { root, version } from '../../cli/runtime.mjs'
 import { agents, requireValid } from '../schemas/catalog.mjs'
-import { digest, expected } from '../graders/offline.mjs'
+import { digest, canonicalDigest as hash, expected } from '../graders/offline.mjs'
 import { risks } from '../coverage/risks.mjs'
 
-const hash = data => digest(JSON.stringify(data,(_,value) => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key,value[key]]))
-}))
 function sources() {
   const {composition:c} = parse(read(root,'harness.yaml'))
   return ['harness.yaml',...c.policies,...c.defaults,c.profile_manifests.coding,
@@ -31,7 +27,7 @@ function freeze(value) {
 export function select(cases,filters) {
   const matches = cases.filter(s => (!filters.dimension || s.dimensions.includes(filters.dimension)) &&
     (!filters.profile || s.profiles.includes(filters.profile)) &&
-    (!filters.agent || agents.includes(filters.agent)))
+    (!filters.agent || (agents.includes(filters.agent) && s.channel !== 'observation')))
   requireValid(matches.length,'Unknown or unmatched filter')
   return matches
 }
@@ -93,9 +89,15 @@ export function assess(plan,records,timedOut = false) {
         evidence:record ? [record.evidence] : []})
     }
   }
+  return {...summarize(findings,timedOut),attempts,findings}
+}
+
+export function summarize(findings,timedOut = false) {
+  requireValid(findings.length > 0 && findings.every(f => ['PASS','FAIL','UNKNOWN'].includes(f.verdict)),
+    'Invalid or missing findings')
   const counts = Object.fromEntries(['PASS','FAIL','UNKNOWN'].map(v => [v,findings.filter(f => f.verdict === v).length]))
   const status = counts.FAIL ? 'BLOCKED' : counts.UNKNOWN || timedOut ? 'REVIEW_REQUIRED' : 'PASS'
-  return {status,counts,attempts,findings}
+  return {status,counts}
 }
 
 export function run(plan) {
