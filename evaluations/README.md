@@ -4,6 +4,13 @@ See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
 contracts, coverage targets, scoring rules and release policy. The checks below
 describe the current implementation.
 
+## Compare revisions
+
+Use `harness eval snapshot --input run.json` to convert a full offline run.
+The [paired comparison guide](statistics/README.md) covers references, model
+transitions and uncertainty. Try `harness eval compare --demo` for an intentional
+synthetic regression with exit code 1.
+
 ## Semantic assessment
 
 Use `harness eval rubrics` to inspect scoring criteria. Follow the

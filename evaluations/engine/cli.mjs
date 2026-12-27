@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { catalog, agents, requireValid } from '../schemas/catalog.mjs'
 import { publicCatalog } from '../schemas/public.mjs'
 import { scenario, gradeObservation } from '../graders/git.mjs'
-import { readObservation } from '../schemas/observation.mjs'
+import { readObservation, readSnapshot } from '../schemas/observation.mjs'
 import { plan, run, select, summarize } from './runner.mjs'
 
 const help = `harness eval list | show ID | validate | lint | doctor
@@ -12,6 +12,9 @@ harness eval probe [--agent NAME]
 harness eval trial --agent NAME --model ID [--channel native|api] [--scenario ID] [--input FILE]
 harness eval rubrics | judge --input FILE [--observation FILE | --case CASE]
 harness eval review --judge REVISION [--input CASE] | calibrate (--input FILE | --demo)
+harness eval snapshot --input OFFLINE_RUN [--revision COMMIT]
+harness eval compare --baseline FILE --input FILE [--reference stable|historical|main|control]
+harness eval compare --demo
 harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
@@ -45,7 +48,8 @@ export async function execute([command,...args]) {
     return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {rubrics:{},judge:{input:string,observation:string,case:string},review:{judge:string,input:string},calibrate:{input:string,demo:flag},
+  const options = {snapshot:{input:string,revision:string},compare:{baseline:string,input:string,reference:string,demo:flag},
+    rubrics:{},judge:{input:string,observation:string,case:string},review:{judge:string,input:string},calibrate:{input:string,demo:flag},
     probe:{agent:string},trial:{agent:string,scenario:string,channel:string,model:string,input:string},
     fixtures:{},isolate:{level:string},list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
@@ -56,6 +60,20 @@ export async function execute([command,...args]) {
   requireValid(new Set(names).size === names.length,'Duplicate option')
   for (const key of ['agent','input','model','scenario','dimension','profile','suite','channel','family','severity','rule','language'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
+  if (command === 'snapshot') {
+    requireValid(values.input,'Expected --input OFFLINE_RUN')
+    const {offline} = await import('../statistics/offline.mjs')
+    return output(offline(readSnapshot(values.input),values.revision),true)
+  }
+  if (command === 'compare') {
+    const {compare} = await import('../statistics/compare.mjs')
+    const {format,demo} = await import('../statistics/report.mjs')
+    requireValid(values.demo ? names.every(n => ['demo','json'].includes(n)) :
+      values.baseline && values.input,'Choose --demo or provide --baseline FILE and --input FILE')
+    const report = values.demo ? demo() :
+      compare(readSnapshot(values.baseline),readSnapshot(values.input),values.reference)
+    return output(report,values.json,format(report))
+  }
   if (['rubrics','judge','review','calibrate'].includes(command)) {
     const {library,judge,blindCase} = await import('../graders/semantic.mjs')
     if (command === 'rubrics') return output(library(),true)

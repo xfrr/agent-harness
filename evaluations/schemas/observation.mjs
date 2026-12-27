@@ -64,6 +64,10 @@ export function validateObservation(data,scenario) {
 
 // Reject ambiguous duplicate keys before JSON.parse can collapse them.
 export function decodeObservation(source) {
+  return decodeBounded(source,limit)
+}
+
+function decodeBounded(source,limit) {
   valid(typeof source === 'string' && Buffer.byteLength(source) <= limit)
   const stack = []
   const begin = () => { valid(stack.length < 10); stack.push(new Set()) }
@@ -82,6 +86,14 @@ export function decodeObservation(source) {
 }
 
 export function readObservation(file) {
+  return readBounded(file,limit,'observation')
+}
+
+export function readSnapshot(file) {
+  return readBounded(file,4*1024*1024,'snapshot')
+}
+
+function readBounded(file,limit,kind) {
   let fd
   try {
     fd = openSync(file,constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
@@ -95,8 +107,8 @@ export function readObservation(file) {
       size += n
     }
     valid(size <= limit)
-    return decodeObservation(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)))
+    return decodeBounded(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size)),limit)
   } catch {
-    throw Error('Expected a regular observation JSON file up to 64 KiB')
+    throw Error('Expected a regular ' + kind + ' JSON file up to ' + limit/1024 + ' KiB')
   } finally { if (fd !== undefined) closeSync(fd) }
 }
