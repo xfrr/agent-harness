@@ -4,7 +4,10 @@ A shared instruction specification for AI assistants. Write project Markdown in 
 
 ## Quick start
 
-With Node.js 22 or later, run `npm ci` and `npm run install:cli` here.
+For a checkout-independent installation, see [standalone releases](docs/releases.md)
+and the [changelog](CHANGELOG.md). Use `harness --version` to identify the CLI.
+
+For development with Node.js 22 or later, run `npm ci` and `npm run install:cli` here.
 From a trusted project, run `harness setup`, then `harness doctor --all`.
 Use `harness project status` for a private overview of registered workspaces.
 See [Bash installation, migration and diagnostics](docs/setup.md).

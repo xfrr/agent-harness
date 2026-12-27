@@ -1,5 +1,8 @@
 # Harness CLI
 
+See [standalone releases](../docs/releases.md) for installation without a checkout,
+private storage paths, compatibility, updates and rollback.
+
 See [progressive native loading](../docs/native-loading.md) for opt-in skills, path rules and cleanup.
 
 Run `npm ci` in the harness checkout. Use `./cli/harness.mjs` there or the

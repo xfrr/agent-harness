@@ -1,3 +1,4 @@
+import { prefix } from '../runtime.mjs'
 import { lstatSync, realpathSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -30,7 +31,7 @@ function location({personal,project,registry},init) {
   requireSafe(Number.isSafeInteger(uid) && (user === undefined || (user.trim() && user.length <= 256)))
   const actor = user === undefined ? String(uid) : 'host:' + user
   const root = process.env.HARNESS_MEMORY_HOME ??
-    resolve(import.meta.dirname,'../../../.agent-harness-memory-' + uid)
+    (prefix ? join(prefix,'memory') : resolve(import.meta.dirname,'../../../.agent-harness-memory-' + uid))
   requireSafe(isAbsolute(root) && resolve(root) === root && dirname(root) !== root)
   const parent = realpathSync(dirname(root))
   const owner = stat(parent)

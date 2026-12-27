@@ -1,4 +1,5 @@
-import { resolve, isAbsolute } from 'node:path'
+import { entrypoint } from '../cli/runtime.mjs'
+import { isAbsolute } from 'node:path'
 import { realpathSync } from 'node:fs'
 
 export const events = {
@@ -39,7 +40,7 @@ export function encode(agent,event,context) {
 
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'"
 export function configuration(agent,format,scope,budget,personal) {
-  const cli = resolve(import.meta.dirname,'../cli/harness.mjs')
+  const cli = entrypoint()
   const selection = scope.multi ? ['--multi'] : ['--project',scope.project]
   const common = ['--agent',agent,...selection,'--binding',scope.binding,
     '--budget',String(budget),...(personal ? ['--include-personal'] : [])]

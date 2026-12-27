@@ -1,5 +1,8 @@
 # Install and configure Harness
 
+See [standalone releases](releases.md) for installation without a checkout,
+private storage paths, compatibility, updates and rollback.
+
 ## Bash on macOS and Linux
 
 Use Node.js 22 or later. From a stable, trusted checkout run

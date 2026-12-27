@@ -12,7 +12,7 @@ function fixture(t) {
   const project = join(dir,'project')
   const harness = join(dir,'harness')
   for (const p of [home,project,harness,join(harness,'local')]) mkdirSync(p)
-  for (const name of ['cli','core','profiles','harness.yaml','adapters','node_modules/yaml'])
+  for (const name of ['cli','core','profiles','package.json','harness.yaml','adapters','node_modules/yaml'])
     cpSync(join(import.meta.dirname,'..',name),join(harness,name),{recursive:true})
   const env = {...process.env,HOME:home,GEMINI_CLI_HOME:'',CODEX_HOME:'',COPILOT_HOME:'',CLAUDE_CONFIG_DIR:''}
   const run = (...args) => spawnSync(process.execPath,[join(harness,'cli/harness.mjs'),...args],

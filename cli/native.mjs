@@ -1,3 +1,4 @@
+import { privateRoot } from './runtime.mjs'
 import { parseArgs } from 'node:util'
 import { dirname, join, resolve, parse as pathInfo, sep } from 'node:path'
 import { lstatSync, mkdirSync, writeFileSync, readdirSync, unlinkSync, statSync, realpathSync } from 'node:fs'
@@ -14,7 +15,7 @@ const render = rules => rules.map(([id,text]) => '## ' + id + '\n\n' + text).joi
 
 function personal() {
   const c = manifest().composition
-  const prefs = instructions(input(root,c.personal),'personal',c.scopes)
+  const prefs = instructions(input(privateRoot(root),c.personal),'personal',c.scopes)
   return '# Personal preferences\n\n' + render([...prefs].map(([id,r])=>[id,r.body]))
 }
 
@@ -139,7 +140,7 @@ export function runNative([cmd,...args],log = console.log) {
     if (!statSync(dir).isDirectory()) throw Error('Invalid project directory')
     if (cmd === 'init') {
       if (v.agent !== undefined) throw Error('init is agent independent')
-      files.set(join(dir,'.harness/config.yaml'),{body:'version: 1\nprofile: coding\n' +
+      files.set(join(dir,'.harness/config.yaml'),{body:'version: 2\nrequires: 1.0.0\nprofile: coding\n' +
         (v.hybrid ? 'distribution: hybrid\n' : v.progressive ? 'distribution: progressive\n' : '')})
     } else {
       const plan = compose({project:dir,native:true})

@@ -1,3 +1,5 @@
+import { privateRoot, version } from './runtime.mjs'
+import { compatible } from './semver.mjs'
 import { detect, detectionContext } from './detection.mjs'
 import { activation, decide, selection } from './activation.mjs'
 import { lstatSync, readFileSync, statSync } from 'node:fs'
@@ -75,9 +77,18 @@ function resolveRule(id, candidates) {
 function projectConfig(project, composition, profiles) {
   const config = read(project, composition.project_config, true)
   if (config === undefined) return {}
+  return validateConfig(config,profiles)
+}
+
+export function validateConfig(config,profiles) {
   const data = parse(config, {maxAliasCount:0})
-  if (data?.version !== 1 || !profiles.includes(data.profile) ||
-      Object.keys(data).some(key => !['version','profile','distribution','inline'].includes(key)) ||
+  const keys = ['version','profile','distribution','inline']
+  if (data?.version === 2) {
+    if (!compatible(version(),data.requires)) throw Error('Incompatible CLI version. Check project requires and harness --version.')
+    keys.push('requires')
+  }
+  if (![1,2].includes(data?.version) || !profiles.includes(data.profile) ||
+      Object.keys(data).some(key => !keys.includes(key)) ||
       (data.distribution !== undefined && !['full','progressive','hybrid'].includes(data.distribution)) ||
       (data.distribution === 'hybrid' && data.profile !== 'coding') ||
       (data.inline !== undefined && (data.distribution !== 'hybrid' ||
@@ -176,7 +187,7 @@ export function compose({
       for (const {path, gate} of profileModules(root, c, profile))
         add(layer, path, read(root, path), gate)
     } else if (layer === 'project') add(layer,c.project,read(project,c.project,true))
-    else if (layer === 'personal' && personal) add(layer,c.personal,read(root,c.personal,true))
+    else if (layer === 'personal' && personal) add(layer,c.personal,read(privateRoot(root),c.personal,true))
     else if (layer === 'task' && task !== undefined) add(layer,'<task>',task)
   }
   for (const id of ['policy.security','policy.privacy','policy.integrity']) {

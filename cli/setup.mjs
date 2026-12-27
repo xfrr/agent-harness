@@ -1,3 +1,5 @@
+import { root, version, prefix } from './runtime.mjs'
+import { parse } from 'yaml'
 import { parseArgs } from 'node:util'
 import { createInterface } from 'node:readline/promises'
 import { lstatSync, realpathSync } from 'node:fs'
@@ -8,7 +10,7 @@ import { detect, integrations, setupClients } from './integrations.mjs'
 import { activeProject, projects } from './projects.mjs'
 import { store } from './memory/store.mjs'
 import { records } from './memory/records.mjs'
-import { compose } from './engine.mjs'
+import { compose, read, validateConfig } from './engine.mjs'
 
 const help = `harness setup [--project DIR] [--agent NAME ... | --no-agents] [--migrate] [--sync] [--dry-run | --yes]
 harness doctor --all [--project DIR] [--agent NAME] [--json]
@@ -36,12 +38,18 @@ function health(project) {
 }
 
 function diagnostics(project,agent,json) {
-  const checks = health(project)
+  const checks = {cli:version(),installation:prefix ? 'standalone' : 'checkout',...health(project)}
+  try {
+    const {composition,profiles} = parse(read(root,'harness.yaml'))
+    const config = validateConfig(read(project,composition.project_config),profiles)
+    checks.config = config.version
+  } catch { checks.config = 'missing, invalid or incompatible' }
   let clients
   const code = integrations(['doctor','--integrations','--project',project,...(agent ? ['--agent',agent] : [])],
     report => { clients = report })
   const actions = []
-  if (checks.registration !== 'ok') actions.push('Check project list and register the trusted root with harness project add.')
+  if (typeof checks.config !== 'number') actions.push('Check .harness/config.yaml and the required CLI version before registration.')
+  else if (checks.registration !== 'ok') actions.push('Check project list and register the trusted root with harness project add.')
   else if (checks.memory !== 'ok') actions.push('Check private storage, identity and personal opt-in.')
   if (checks.shared !== 'ok') actions.push('Review harness doctor and harness sync --dry-run.')
   if (code) actions.push('Review harness doctor --integrations and harness setup --dry-run.')

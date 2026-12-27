@@ -31,7 +31,13 @@ function main([mode, dir = '.', ...extra]) {
 
 try {
   const args = process.argv.slice(2)
-  if (['sync','check'].includes(args[0]) && args.length === 2 && !args[1].startsWith('-')) {
+  if (args.length === 1 && ['--version','-v','version'].includes(args[0]))
+    console.log((await import('./runtime.mjs')).version())
+  else if (args[0] === 'self')
+    await (await import('./self.mjs')).manageRelease(args.slice(1))
+  else if (args[0] === 'migrate')
+    (await import('./migrate.mjs')).migrate(args.slice(1))
+  else if (['sync','check'].includes(args[0]) && args.length === 2 && !args[1].startsWith('-')) {
     const [cmd,dir] = args
     if (lstatSync(resolve(dir,'.harness'),{throwIfNoEntry:false}) ||
         read(resolve(dir,'AGENTS.md'))?.includes('<!-- harness:start'))

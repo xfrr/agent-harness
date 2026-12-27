@@ -1,5 +1,8 @@
 # Private memory
 
+See [standalone releases](releases.md) for installation without a checkout,
+private storage paths, compatibility, updates and rollback.
+
 Learning stays session-local until a trusted host initializes a scope and submits
 structured records. A user can opt into a personal store and a separate store
 for each configured consumer. Every agent can use the same local CLI. The
