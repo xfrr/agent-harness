@@ -6,6 +6,9 @@ Run `npm ci` in the harness checkout. Use `./cli/harness.mjs` there or the
 absolute path from a consumer directory. The package also exposes a `harness`
 binary when installed. No global installation is needed.
 
+See [setup](../docs/setup.md) for Bash installation, interactive onboarding,
+migration, `harness doctor --all` and `harness project status`.
+
 ## Commands
 
 ```sh

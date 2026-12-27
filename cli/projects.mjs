@@ -10,6 +10,7 @@ const stat = path => lstatSync(path,{throwIfNoEntry:false})
 const help = `harness project add [--project DIR] [--budget N] [--include-personal | --project-only]
 harness project remove|current [--project DIR]
 harness project list
+harness project status [--json]
 Private JSON output. Register configured roots separately for each worktree or nested project.`
 
 function check(ok) {
@@ -68,7 +69,7 @@ export function selectOptions(active,options) {
     includePersonal:!!(active.allowPersonal && options.includePersonal)}
 }
 
-export function projects(args) {
+export function projects(args,reporter) {
   try {
     const {positionals,values:v} = parseArgs({args,allowPositionals:true,options:{
       project:{type:'string'},budget:{type:'string'},'include-personal':{type:'boolean'},
@@ -119,10 +120,11 @@ export function projects(args) {
         return {project:path,budget,personal}
       })
     }
-    console.log(JSON.stringify(result))
+    if (reporter) reporter(result)
+    else console.log(JSON.stringify(result))
     return 0
   } catch {
-    console.error('Project unavailable. Check registration, configured root, identity, storage and options.')
+    if (!reporter) console.error('Project unavailable. Check registration, configured root, identity, storage and options.')
     return 2
   }
 }

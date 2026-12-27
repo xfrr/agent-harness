@@ -72,7 +72,7 @@ function staleFiles(dir,names,files) {
   }
 }
 
-function apply(files,cmd,dry,user,prune) {
+function apply(files,cmd,dry,user,prune,log) {
   const changes = []
   for (const [file,{body,generated,remove}] of files) {
     directory(dirname(file))
@@ -88,9 +88,9 @@ function apply(files,cmd,dry,user,prune) {
     else next = merge(old ?? '',body,file)
     if (old !== next) changes.push({file,old,next})
     if (cmd === 'doctor' || old !== next)
-      console.log(remove ? 'Obsolete' : old === next ? 'OK' : old === null ? 'Missing' : 'Changed',file)
+      log(remove ? 'Obsolete' : old === next ? 'OK' : old === null ? 'Missing' : 'Changed',file)
   }
-  if (!changes.length) console.log('Up to date')
+  if (!changes.length) log('Up to date')
   if (['check','doctor'].includes(cmd)) return changes.length ? 1 : 0
   if (dry) return 0
   if (!prune && changes.some(change => change.next === null))
@@ -100,18 +100,18 @@ function apply(files,cmd,dry,user,prune) {
     if (read(file) !== old) throw Error('File changed during sync: ' + file)
     if (next === null) unlinkSync(file)
     else writeFileSync(file,next,{flag:old === null ? 'wx' : 'w',mode:user ? 0o600 : 0o644})
-    console.log(next === null ? 'Removed' : 'Updated',file)
+    log(next === null ? 'Removed' : 'Updated',file)
   }
   return 0
 }
 
-export function runNative([cmd,...args]) {
+export function runNative([cmd,...args],log = console.log) {
   const {values:v} = parseArgs({args,options:{
     hybrid:{type:'boolean'}, progressive:{type:'boolean'}, prune:{type:'boolean'}, project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
     'dry-run':{type:'boolean'}, help:{type:'boolean'}
   }})
   if (v.help) {
-    console.log('init [--project DIR] [--progressive | --hybrid] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
+    console.log('doctor --all [--project DIR] [--agent NAME] [--json] | doctor --integrations\ninit [--project DIR] [--progressive | --hybrid] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
     return 0
   }
   if (v.hybrid && (cmd !== 'init' || v.progressive)) throw Error('Use --hybrid with init only and without --progressive')
@@ -159,5 +159,5 @@ export function runNative([cmd,...args]) {
       staleFiles(dir,names,files)
     }
   }
-  return apply(files,cmd,dry,v.user,v.prune)
+  return apply(files,cmd,dry,v.user,v.prune,log)
 }

@@ -81,6 +81,9 @@ Run session stage and end in the same scope as start.
 
 ## Migrating an existing installation
 
+For migration with undo, use [harness setup --migrate](setup.md#migrate-a-pinned-client).
+The manual alternative below replaces the undo point.
+
 Close the client. A pinned installation continues to work independently.
 To switch, uninstall managed components using the original root, then install
 in multi mode. Each transaction replaces the previous undo point.

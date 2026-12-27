@@ -2,6 +2,13 @@
 
 A shared instruction specification for AI assistants. Write project Markdown in English.
 
+## Quick start
+
+With Node.js 22 or later, run `npm ci` and `npm run install:cli` here.
+From a trusted project, run `harness setup`, then `harness doctor --all`.
+Use `harness project status` for a private overview of registered workspaces.
+See [Bash installation, migration and diagnostics](docs/setup.md).
+
 ## Composition
 
 Read the [metadata schema](docs/front-matter.md). Start with the [composition specification](docs/composition.md), the [manifest](harness.yaml)

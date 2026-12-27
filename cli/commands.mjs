@@ -21,7 +21,9 @@ const help = `harness detect | compose | explain <id> | conflicts
   --file PATH      Declare a project file label (repeatable, implies --select)
   --intent NAME    Declare a task label (repeatable, implies --select)
   --json           Structured output
-harness project add|remove|current|list [--project DIR]
+harness setup [--agent NAME] [--migrate] [--dry-run | --yes] [--project DIR]
+harness doctor --all [--project DIR] [--json]
+harness project add|remove|current|list|status [--project DIR]
 harness memory --help
 harness session --help
 harness install | update | uninstall | restore | doctor --integrations [--multi] [--agent NAME] [--dry-run]

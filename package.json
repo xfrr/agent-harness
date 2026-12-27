@@ -5,6 +5,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "install:cli": "node cli/link.mjs",
+    "uninstall:cli": "node cli/link.mjs --remove",
     "test": "node --test evaluations/*.test.mjs cli/*.test.mjs",
     "validate": "node cli/validate.mjs",
     "harness": "node cli/harness.mjs",

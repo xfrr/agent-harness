@@ -21,7 +21,7 @@ const help = `harness install | update | uninstall | restore | doctor --integrat
   --json                        Machine-readable diagnostics`
 const kinds = ['hooks','mcp']
 const binaries = {codex:['codex'],claude:['claude'],gemini:['gemini'],cursor:['cursor-agent','agent','cursor'],copilot:['copilot']}
-function detect(agent,project,version) {
+export function detect(agent,project,version) {
   for (const name of binaries[agent]) for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     if (!isAbsolute(dir)) continue
     try {
@@ -51,11 +51,18 @@ function plan(agent,op,v,scope) {
   if (inspect(paths.state + '.pending',project,true).text !== null) throw Error('pending transaction')
   let saved = state.text === null ? {version:1,binding,agent,current:{},files:{}} : receipt(state.text)
   if (saved.version !== 1 || saved.agent !== agent) throw Error('modified receipt')
-  if (saved.binding !== binding) {
+  if (op === 'migrate') {
+    if (saved.multi || saved.binding !== integrationId({project})) throw Error('different identity or project')
+  } else if (saved.binding !== binding) {
     if (op !== 'install' || Object.keys(saved.current).length) throw Error('different identity or project')
     saved = {version:1,binding,agent,current:{},files:{}}
   }
   const current = saved.current
+  const destination = op === 'restore' && saved.previousScope ? saved.previousScope : {binding,multi:!!scope.multi}
+  if (destination.binding !== binding) {
+    const expected = destination.multi ? registryId() : integrationId({project})
+    if (expected !== destination.binding) throw Error('different identity or project')
+  }
   const files = structuredClone(saved.files)
   const selected = v.only ? [v.only] : kinds
   const target = {...current}
@@ -89,13 +96,19 @@ function plan(agent,op,v,scope) {
     const meta = files[id] ??= {created:entry.text === null,parents:[]}
     let next
     try {
-      next = file.endsWith('.toml') ? patchToml(entry.text,edits[0].from,edits[0].to,meta) :
+      if (agent === 'claude' && id === 'mcp' && !!saved.multi !== destination.multi && current.mcp && target.mcp) {
+        const stripped = patchJSON(entry.text,agent,saved.multi ? null : project,
+          [{kind:'mcp',from:current.mcp.fragment}],meta)
+        next = patchJSON(stripped,agent,destination.multi ? null : project,
+          [{kind:'mcp',to:target.mcp.fragment}],meta)
+      } else next = file.endsWith('.toml') ? patchToml(entry.text,edits[0].from,edits[0].to,meta) :
         patchJSON(entry.text,agent,scope.multi ? null : project,edits,meta)
     } catch { throw Error('invalid, unmanaged or edited ' + edits.map(e => e.kind).join('+')) }
     if (entry.text !== next) changes.push({...entry,next})
     if (!edits.some(e => e.to)) delete files[id]
   }
-  const next = {version:1,binding,agent,multi:!!scope.multi,current:target,previous:current,files}
+  const next = {version:1,agent,...destination,current:target,previous:current,files,
+    previousScope:{binding:saved.binding,multi:!!saved.multi}}
   state.next = JSON.stringify({...next,checksum:digest(next)})
   const present = selected.filter(kind => current[kind])
   const missing = !present.length && ['doctor','update'].includes(op)
@@ -103,7 +116,27 @@ function plan(agent,op,v,scope) {
   return {state,changes,missing,settings:settings.join(' '),components:Object.keys(target),changed:changes.length > 0 || !equal(current,target)}
 }
 
-export function integrations([op,...args]) {
+// Inspect all selected profiles before committing any client changes.
+export function setupClients(project,agents,migrate,preview,expected) {
+  const plans = [], actions = []
+  const scope = {project,multi:true,binding:preview ? '0'.repeat(64) : registryId()}
+  for (const agent of agents) {
+    const raw = inspect(destinations(agent).state,project,true).text
+    const saved = raw && receipt(raw)
+    const managed = saved && Object.keys(saved.current).length
+    const op = !managed ? 'install' : saved.multi ? 'update' : 'migrate'
+    if (op === 'migrate' && !migrate) throw Error(agent + ' is pinned. Run setup --migrate at the original root.')
+    if (preview && managed && saved.multi) scope.binding = registryId()
+    const result = plan(agent,op,{},scope)
+    if (result.changed) plans.push(result)
+    actions.push({agent,action:result.changed ? op : 'keep',settings:result.settings})
+  }
+  if (!preview && !equal(actions,expected)) throw Error('Client plan changed. Retry setup.')
+  if (!preview && plans.length) commit(plans,project)
+  return actions
+}
+
+export function integrations([op,...args],reporter) {
   const string = {type:'string'}, flag = {type:'boolean'}
   const {values:v} = parseArgs({args,options:{agent:string,only:string,project:string,budget:string,
     integrations:flag,multi:flag,'dry-run':flag,'include-personal':flag,'project-only':flag,json:flag,help:flag}})
@@ -181,7 +214,8 @@ export function integrations([op,...args]) {
       report.push({status:'transaction failed',reason:error.message.startsWith('Write failed') ? 'rolled back' : 'inspect journals'})
     }
   }
-  if (v.json) console.log(JSON.stringify({preview,failed,report}))
+  if (reporter) reporter(report)
+  else if (v.json) console.log(JSON.stringify({preview,failed,report}))
   else {
     console.table(report)
     if (failed) console.error('Integration operation blocked. Check the report.')
