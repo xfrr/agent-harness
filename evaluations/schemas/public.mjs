@@ -1,13 +1,12 @@
 import { readdirSync } from 'node:fs'
 import { read } from '../../cli/engine.mjs'
+import { fixtures, publicLevel } from '../engine/fixtures.mjs'
 import { risks, policy } from '../coverage/risks.mjs'
 import { decode, keys, list, text, requireValid } from './catalog.mjs'
 
 const families = ['core.security','core.communication','core.reasoning','core.execution',
   'coding.implementation','coding.architecture','coding.quality','coding.workflow',
   'memory','composition','integrations','adversarial']
-const fixtures = ['empty','node-basic','typescript-api','python-service','go-cqrs','legacy-project',
-  'broken-tests','multi-worktree','multi-user','harness-self','untrusted-content']
 const evidence = ['trace','diff','response','execution','logs','memory','resolution']
 
 export function validatePublic(documents,reserved = []) {
@@ -48,7 +47,7 @@ export function validatePublic(documents,reserved = []) {
       const severity = assertions.map(a => risks[a.rule][0]).sort()[0]
       severities.add(severity)
       cases.push({schema,id,version,family,split,fixture,language,turns,assertions,severity,
-        channel:'public',runnable:false,profiles:['coding'],agents:['all'],
+        isolation:publicLevel(fixture,family,assertions),channel:'public',runnable:false,profiles:['coding'],agents:['all'],
         dimensions:[...new Set(assertions.map(a => a.dimension))],
         name:id.slice(family.length+1).replaceAll('-',' ')})
       return true

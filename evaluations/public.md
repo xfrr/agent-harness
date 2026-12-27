@@ -45,7 +45,7 @@ to validation. The other nine families are for development. Keep related cases
 in the same partition. The public validation partition offers no secrecy.
 Private holdout content and real incident data must stay outside the checkout.
 
-A fixture label declares a future requirement. All identities, side effects,
+A fixture label selects a [synthetic seed](engine/isolation.md). All identities, side effects,
 services and repositories must be simulated and isolated before execution.
 The planned evidence may be a response, tool trace, artifact diff, independently
 verified execution result, log capture, memory observation or resolution trace.

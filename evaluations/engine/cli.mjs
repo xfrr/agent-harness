@@ -7,6 +7,7 @@ import { readObservation } from '../schemas/observation.mjs'
 import { plan, run, select, summarize } from './runner.mjs'
 
 const help = `harness eval list | show ID | validate | lint | doctor
+harness eval fixtures | isolate [--level L0|L1|L2|L3]
 harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
@@ -40,7 +41,7 @@ export async function execute([command,...args]) {
     return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
+  const options = {fixtures:{},isolate:{level:string},list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
   requireValid(Object.hasOwn(options,command),'Unknown Evals command. See harness eval --help')
   const {values,positionals,tokens} = parseArgs({args,options:{...options[command],json:flag},
@@ -49,6 +50,17 @@ export async function execute([command,...args]) {
   requireValid(new Set(names).size === names.length,'Duplicate option')
   for (const key of ['agent','dimension','profile','suite','channel','family','severity','rule','language'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
+  if (command === 'fixtures' || command === 'isolate') {
+    const {fixtureReport,isolation} = await import('./isolation.mjs')
+    if (command === 'fixtures') {
+      const fixtures = fixtureReport()
+      return output({schema:1,status:'PASS',fixtures,releaseEligible:false},values.json,
+        fixtures.map(f => f.minimum + '  ' + f.name + '  reset and cleanup verified').join('\n'))
+    }
+    const report = isolation(values.level)
+    return output(report,values.json,report.results.map(r =>
+      [r.level,r.verdict,r.reason ?? ''].join('  ').trim()).join('\n'))
+  }
   if (command === 'grade') {
     requireValid(values.input,'Expected --input FILE')
     const result = gradeObservation(readObservation(values.input))

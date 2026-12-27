@@ -12,6 +12,12 @@ The [engine guide](engine/README.md) explains the executable subset of the v1
 contracts, how to inspect each assertion and why offline findings receive no
 behavioral credit.
 
+## Fixtures and isolation
+
+Run `harness eval fixtures` to verify synthetic projects and `harness eval isolate`
+to probe the four isolation levels. See the [isolation guide](engine/isolation.md)
+for local container prerequisites, limits and failure handling.
+
 ## Public scenario designs
 
 Browse the [public catalog](public.md) or run `harness eval list --channel public`.
