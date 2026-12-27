@@ -33,6 +33,17 @@ try {
   const args = process.argv.slice(2)
   if (args.length === 1 && ['--version','-v','version'].includes(args[0]))
     console.log((await import('./runtime.mjs')).version())
+  else if (args[0] === 'eval') {
+    try {
+      if (!lstatSync(new URL('../evaluations/engine/cli.mjs',import.meta.url),{throwIfNoEntry:false}))
+        throw Error('Optional Evals unavailable. Use the Agent Harness source checkout with npm ci.')
+      process.exitCode = await (await import('../evaluations/engine/cli.mjs')).execute(args.slice(1))
+    } catch (error) {
+      if (!args.includes('--json')) throw error
+      console.log(JSON.stringify({schema:1,status:'ERROR',error:error.message}))
+      process.exitCode = 2
+    }
+  }
   else if (args[0] === 'self')
     await (await import('./self.mjs')).manageRelease(args.slice(1))
   else if (args[0] === 'migrate')

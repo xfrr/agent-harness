@@ -27,6 +27,7 @@ harness doctor --all [--project DIR] [--json]
 harness project add|remove|current|list|status [--project DIR]
 harness memory --help
 harness session --help
+harness eval --help (optional source checkout)
 harness install | update | uninstall | restore | doctor --integrations [--multi] [--agent NAME] [--dry-run]
 harness init [--progressive | --hybrid] [--project DIR]
 harness sync [--prune] | check | doctor [--project DIR] [--agent NAME] [--dry-run]

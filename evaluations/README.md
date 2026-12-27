@@ -4,6 +4,14 @@ See the [Evals 1.0.0 design](../docs/evals/v1/README.md) for the phase 15
 contracts, coverage targets, scoring rules and release policy. The checks below
 describe the current implementation.
 
+## Offline Evals
+
+Run `./cli/harness.mjs eval run` from the checkout for a smoke test or
+`./cli/harness.mjs eval run --suite p0 --json` for the full offline P0 matrix.
+The [engine guide](engine/README.md) explains the executable subset of the v1
+contracts, how to inspect each assertion and why offline findings receive no
+behavioral credit.
+
 ## Shared rule coverage
 
 Open the [traceability matrix](coverage/matrix.md) or run

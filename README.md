@@ -137,8 +137,9 @@ npm test
 ./cli/harness.mjs check --project .
 npm run budget
 npm run evaluate
+./cli/harness.mjs eval run --suite p0
 ```
 
 The [coding profile](docs/coding-profile.md) defines specialized guidance. The [composition engine](cli/engine.mjs) combines the Core, profile and project rules. [Adapters](adapters/README.md) write the agent files. After changing shared rules, run `./cli/harness.mjs sync --project .` and review the generated changes before submitting a pull request.
 
-[Acceptance cases](evaluations/README.md) · [Distribution evaluations](evaluations/distribution.md) · [Context budgets](docs/context.md) · [Changelog](CHANGELOG.md)
+[Offline Evals](evaluations/engine/README.md) · [Acceptance cases](evaluations/README.md) · [Distribution evaluations](evaluations/distribution.md) · [Context budgets](docs/context.md) · [Changelog](CHANGELOG.md)

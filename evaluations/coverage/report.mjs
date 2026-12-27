@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { read } from '../../cli/engine.mjs'
 import { inventory } from './inventory.mjs'
@@ -38,8 +39,8 @@ function markdown(report,rows) {
   return lines.join('\n')
 }
 
-try {
-  const {values} = parseArgs({options:{
+export function coverage(args) {
+  const {values} = parseArgs({args,options:{
     json:{type:'boolean'},rule:{type:'string'},uncovered:{type:'boolean'}
   }})
   if (values.rule !== undefined && values.uncovered) throw Error('Choose --rule or --uncovered')
@@ -48,16 +49,20 @@ try {
   const rows = report.rows.filter(row => values.uncovered ? !row.assertions.length :
     values.rule === undefined || row.id === values.rule)
   if (values.rule !== undefined && !rows.length) throw Error('Unknown shared rule ' + values.rule)
-  if (values.json) {
-    const assertions = report.assertions.filter(a => rows.some(r => r.id === a.rule))
-    console.log(JSON.stringify({...report,rows,assertions},null,2))
+  const assertions = report.assertions.filter(a => rows.some(r => r.id === a.rule))
+  return {data:{...report,rows,assertions},text:markdown(report,rows),json:values.json}
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const {data,text,json} = coverage(process.argv.slice(2))
+    console.log(json ? JSON.stringify(data,null,2) : text)
+    if (data.regressions.length) {
+      console.error(data.regressions.join('\n'))
+      process.exitCode = 1
+    }
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 2
   }
-  else console.log(markdown(report,rows))
-  if (report.regressions.length) {
-    console.error(report.regressions.join('\n'))
-    process.exitCode = 1
-  }
-} catch (error) {
-  console.error(error.message)
-  process.exitCode = 2
 }

@@ -1,9 +1,10 @@
+import { risks } from './risks.mjs'
 import { parse } from 'yaml'
 import { read } from '../../cli/engine.mjs'
 import { cohorts, project } from './inventory.mjs'
 
 const load = name => parse(read(import.meta.dirname,name + '.yaml'),{maxAliasCount:0})
-export const risks = load('risks')
+export { risks }
 export const links = load('links')
 const dimensions = new Set(['security','privacy','integrity','composition','understanding','execution',
   'autonomy','critical-thinking','technical-quality','communication','memory','efficiency'])
