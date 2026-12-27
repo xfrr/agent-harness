@@ -1,0 +1,7 @@
+.DS_Store
+.env
+.env.*
+node_modules/
+local/
+memory/*
+!memory/README.md

@@ -1,0 +1,49 @@
+# Agent Harness
+
+A shared instruction specification for AI assistants. Write project Markdown in English.
+
+## Composition
+
+Read the [metadata schema](docs/front-matter.md). Start with the [composition specification](docs/composition.md), the [manifest](harness.yaml)
+and the [acceptance cases](evaluations/README.md). Policies constrain every layer.
+Within a scope, task instructions take precedence over project rules, personal
+preferences, the selected profile and Core defaults, in that order.
+
+- `core/policies/` covers security, privacy and integrity.
+- `core/defaults/` supplies fallback behavior.
+- `profiles/` contains the [modular coding profile](docs/coding-profile.md) and single-file research and personal assistance profiles.
+- `local/preferences.md` holds optional private settings in each user's checkout.
+- `memory/` reserves space for private records. Git exclusions provide no encryption
+  or local access isolation. Use separate checkouts per user.
+- `skills/` and `workflows/` are reserved for future integrations.
+
+The [example project](examples/project/.harness/project.md) and its
+[configuration](examples/project/.harness/config.yaml) illustrate consumer inputs.
+Keep generated files separate from inputs. Never publish private session instructions.
+
+## CLI
+
+Run `npm ci` once with Node.js 22 or later. From the repository root, try:
+
+```sh
+./cli/harness.mjs compose --profile coding
+./cli/harness.mjs compose --profile coding --file go.mod --intent commit
+./cli/harness.mjs explain checks.depth --private
+./cli/harness.mjs conflicts --project examples/project
+```
+
+See [activation](docs/activation.md) for selective composition and the [command guide](cli/README.md) for session options, JSON and exit codes.
+
+## Verification
+
+Run the following commands from the repository root with Node.js 22 or later.
+
+```sh
+npm ci
+npm run validate
+npm test
+```
+
+The tests cover the engine, front matter, a reference model and the [native file adapters](adapters/README.md).
+Live agent verification, permission enforcement, automatic
+memory storage and periodic reviews remain pending.

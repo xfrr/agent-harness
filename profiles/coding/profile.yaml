@@ -1,0 +1,44 @@
+version: 1
+modules:
+  - path: base/principles.md
+    activation: always
+  - path: modules/architecture.md
+    activation: on-demand
+    when:
+      tasks: [architecture, design, adr]
+  - path: base/conventions.md
+    activation: always
+  - path: modules/testing.md
+    activation: always
+  - path: modules/errors.md
+    activation: always
+  - path: modules/observability.md
+    activation: on-demand
+    when:
+      tasks: [observability, logging, metrics, tracing]
+  - path: modules/dependencies.md
+    activation: always
+  - path: languages/go.md
+    activation: conditional
+    when:
+      files: [go.mod, go.work]
+  - path: modules/security.md
+    activation: always
+  - path: modules/performance.md
+    activation: on-demand
+    when:
+      tasks: [performance, database, cache, concurrency]
+  - path: modules/git.md
+    activation: on-demand
+    when:
+      tasks: [git, branch, commit, push, pull-request, merge, review]
+  - path: modules/refactoring.md
+    activation: on-demand
+    when:
+      tasks: [refactor, debt, migration, deprecation, rewrite]
+  - path: modules/documentation.md
+    activation: on-demand
+    when:
+      tasks: [docs, readme, api, examples, changelog, release, adr]
+  - path: base/workflow.md
+    activation: always

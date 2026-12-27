@@ -1,0 +1,33 @@
+version: 2
+composition:
+  policies:
+    - core/policies/security.md
+    - core/policies/privacy.md
+    - core/policies/integrity.md
+  defaults:
+    - core/defaults/identity.md
+    - core/defaults/communication.md
+    - core/defaults/autonomy.md
+    - core/defaults/quality.md
+    - core/defaults/memory.md
+  profile: profiles/${profile}/profile.md
+  profile_manifests:
+    coding: profiles/coding/profile.yaml
+  personal: local/preferences.md
+  project: .harness/project.md
+  project_config: .harness/config.yaml
+  task: runtime
+  precedence_high_to_low: [policies, task, project, personal, profile, defaults]
+  strategy: scope_then_priority
+  allow_policy_override: false
+  report_conflicts: true
+  shared_layers: [policies, defaults, profile, project]
+  scopes:
+    conversation: [defaults, profile, personal, task]
+    autonomy: [defaults, profile, personal, task]
+    memory: [defaults, personal, task]
+    artifacts: [defaults, profile, personal, project, task]
+    engineering: [defaults, profile, personal, project, task]
+    verification: [defaults, profile, personal, project, task]
+    objective: [task]
+profiles: [coding, personal, research]

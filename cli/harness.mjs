@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync, mkdirSync, lstatSync } from 'node:fs'
+import { read, merge } from './blocks.mjs'
+import { dirname, resolve } from 'node:path'
+
+const targets = ['CLAUDE.md', 'GEMINI.md', '.github/copilot-instructions.md']
+function main([mode, dir = '.', ...extra]) {
+  if (!['sync', 'check'].includes(mode) || extra.length)
+    throw Error('Uso: node harness.mjs sync|check [directorio]')
+  const path = file => resolve(dir, file)
+  const rules = read(path('AGENTS.md'))?.trim()
+  if (!rules || rules.includes('<!-- harness:')) throw Error('Revisa AGENTS.md. Debe contener reglas sin marcadores reservados.')
+  if (lstatSync(path('.github'), { throwIfNoEntry: false })?.isSymbolicLink())
+    throw Error('.github es un enlace simbólico')
+  const changes = targets.map(file => {
+    const old = read(path(file))
+    return { file, old, next: merge(old ?? '', rules, file) }
+  }).filter(item => item.old !== item.next)
+  if (!changes.length) console.log('Reglas sincronizadas')
+  for (const { file, old, next } of changes) {
+    if (mode === 'check') {
+      console.log('Pendiente:', file)
+      process.exitCode = 1
+    } else {
+      mkdirSync(dirname(path(file)), { recursive: true })
+      writeFileSync(path(file), next, { flag: old === null ? 'wx' : 'w' })
+      console.log('Actualizado:', file)
+    }
+  }
+}
+
+try {
+  const args = process.argv.slice(2)
+  if (['sync','check'].includes(args[0]) && args.length === 2 && !args[1].startsWith('-')) {
+    const [cmd,dir] = args
+    if (lstatSync(resolve(dir,'.harness'),{throwIfNoEntry:false}) ||
+        read(resolve(dir,'AGENTS.md'))?.includes('<!-- harness:start'))
+      process.exitCode = (await import('./native.mjs')).runNative([cmd,'--project',dir])
+    else main(args)
+  }
+  else if (['sync','check','doctor','init','export'].includes(args[0]))
+    process.exitCode = (await import('./native.mjs')).runNative(args)
+  else process.exitCode = (await import('./commands.mjs')).run(args)
+}
+catch (error) { console.error(error.message); process.exitCode = 2 }

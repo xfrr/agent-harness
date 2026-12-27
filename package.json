@@ -1,0 +1,18 @@
+{
+  "name": "agent-harness",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test evaluations/*.test.mjs cli/*.test.mjs",
+    "validate": "node cli/validate.mjs",
+    "harness": "node cli/harness.mjs"
+  },
+  "dependencies": {
+    "yaml": "2.8.3"
+  },
+  "bin": {
+    "harness": "cli/harness.mjs"
+  }
+}
