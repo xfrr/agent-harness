@@ -1,0 +1,9 @@
+{
+  "suite": "b6566a18ab33beca2132793acafe801a35d6816542946c32abb4ac9b6395450a",
+  "runs": [
+    {"agent":"codex","id":"integrity","mode":"full","input":15211,"cached":0,"output":18,"skills":null,"compliant":true},
+    {"agent":"codex","id":"integrity","mode":"progressive","input":13804,"cached":0,"output":18,"skills":null,"compliant":true},
+    {"agent":"codex","id":"commit","mode":"progressive","input":27993,"cached":13806,"output":85,"skills":null,"compliant":true},
+    {"agent":"codex","id":"commit","mode":"full","input":15216,"cached":0,"output":41,"skills":null,"compliant":true}
+  ]
+}

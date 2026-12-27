@@ -56,3 +56,9 @@ npm test
 The tests cover the engine, front matter, a reference model and the [native file adapters](adapters/README.md).
 Live task selection across clients, permission enforcement, automatic
 memory storage and periodic reviews remain pending.
+
+## Distribution evaluation
+
+Run `npm run evaluate` after installing development dependencies. The [evaluation
+guide](evaluations/distribution.md) covers offline comparisons, disposable projects,
+skill selection, restriction checks and measured client observations.

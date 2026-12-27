@@ -7,12 +7,16 @@
   "scripts": {
     "test": "node --test evaluations/*.test.mjs cli/*.test.mjs",
     "validate": "node cli/validate.mjs",
-    "harness": "node cli/harness.mjs"
+    "harness": "node cli/harness.mjs",
+    "evaluate": "node evaluations/evaluate.mjs"
   },
   "dependencies": {
     "yaml": "2.8.3"
   },
   "bin": {
     "harness": "cli/harness.mjs"
+  },
+  "devDependencies": {
+    "js-tiktoken": "1.0.21"
   }
 }
