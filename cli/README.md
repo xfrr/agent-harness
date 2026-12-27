@@ -22,6 +22,12 @@ binary when installed. No global installation is needed.
   repeated definitions within one layer across files. It cannot infer semantic
   contradictions in prose or enforce tool permissions.
 
+## Detection
+
+Use `detect --project DIR --json` to inspect local evidence and profile activation.
+Use `--auto` with compose, explain or conflicts. A project-relative `--scope DIR`
+implies detection and isolates a subtree. See [detection](../docs/detection.md).
+
 ## Explicit selection
 
 Use `--select` for the always-active set. Repeat `--file PATH` and `--intent NAME`

@@ -2,8 +2,8 @@
 
 The full profile remains the default. To preview a smaller session, pass exact
 file and task labels to the composer. The engine reads and validates all sources
-and filters individual candidates before priority resolution. It does not scan
-the consumer tree, infer the user's task or change the files used by native clients.
+and filters individual candidates before priority resolution. Use [automatic detection](detection.md) to supply project evidence with --auto.
+Task selection stays explicit. Native files are unchanged.
 
 ## Examples
 
@@ -60,7 +60,7 @@ rules:
 | --- | --- |
 | No activation | Modules default to always. Rules inherit the module. |
 | always | Explicit rule opt-in even if the module does not match. No when allowed. |
-| conditional | Requires a match in when.files. |
+| conditional | Requires a match in either when.files or when.technologies. Use one key. |
 | on-demand | Requires a match in when.tasks. |
 | restrict | Always active in the selected layers. Conditional declarations are invalid. |
 
@@ -71,8 +71,8 @@ The task labels supported by each module are listed in the manifest and rule hea
 
 Lists are nonempty with unique values. File labels are case-sensitive relative paths
 with ASCII letters, digits, dot, underscore and hyphen in each segment. Dot and
-parent traversal segments are rejected. There are no globs or implicit basename
-matches. Task labels start with a lowercase ASCII letter and contain lowercase
+parent traversal segments are rejected. Explicit labels match literally. Automatic detection
+supplies marker names as well as valid project-relative paths. Task and technology labels start with a lowercase ASCII letter and contain lowercase
 letters, digits or hyphens. Unknown labels simply match no conditions.
 
 ## Safety and diagnostics

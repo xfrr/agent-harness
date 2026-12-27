@@ -1,3 +1,4 @@
+import { detect, detectionContext } from './detection.mjs'
 import { activation, decide, selection } from './activation.mjs'
 import { lstatSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve, posix } from 'node:path'
@@ -71,8 +72,10 @@ function resolveRule(id, candidates) {
   return {id, scope, strategy, reasons:[...reasons], active:[...active], candidates}
 }
 
-export function compose({root = import.meta.dirname + '/..', project = '.', profile, personal = false, task, context} = {}) {
-  const selected = context === undefined ? undefined : selection(context)
+export function compose({
+  root = import.meta.dirname + '/..', project = '.', profile, personal = false,
+  task, context, auto = false, scope
+} = {}) {
   const manifest = parse(read(root,'harness.yaml'))
   const c = manifest.composition
   const order = ['policies','task','project','personal','profile','defaults']
@@ -89,7 +92,15 @@ export function compose({root = import.meta.dirname + '/..', project = '.', prof
         !manifest.profiles.includes(data.profile)) throw Error('Invalid project configuration')
     profile ??= data.profile
   }
+  const scan = auto || scope !== undefined
+  if (scan) profile ??= 'coding'
   if (profile !== undefined && !manifest.profiles.includes(profile)) throw Error('Unknown profile')
+  const detection = scan ? detect(project, scope) : undefined
+  if (detection) {
+    const found = detectionContext(detection)
+    context = {...context, files:[...found.files, ...(context?.files ?? [])], technologies:found.technologies}
+  }
+  const selected = context === undefined ? undefined : selection(context)
   const groups = new Map()
   function add(layer, source, text, moduleGate) {
     if (text === undefined) return
@@ -119,5 +130,5 @@ export function compose({root = import.meta.dirname + '/..', project = '.', prof
   const traces = [...groups].map(([id,entries]) => resolveRule(id,entries))
   const rules = traces.filter(rule => rule.active.length)
   const conflicts = traces.filter(rule => rule.reasons.length)
-  return {profile, rules, conflicts, traces}
+  return {profile, rules, conflicts, traces, detection}
 }

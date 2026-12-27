@@ -41,6 +41,7 @@ aliases and unmatched sections are invalid. Rule order carries no priority.
 ## Optional fields
 
 Each rule accepts `activation` and, for conditional or on-demand rules, `when`.
+Use `when.technologies` for [detected ecosystems](detection.md).
 See [activation semantics](activation.md) for valid combinations. A restriction
 may omit activation or explicitly use `always`.
 

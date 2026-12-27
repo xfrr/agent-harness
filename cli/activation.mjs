@@ -1,17 +1,17 @@
-// Inputs are explicit labels, never paths to read or expressions to execute.
+// Inputs are labels, never paths to read or expressions to execute.
 function validLabel(key, value) {
   if (typeof value !== 'string') return false
-  if (key === 'tasks') return /^[a-z][a-z0-9-]*$/.test(value)
+  if (key === 'tasks' || key === 'technologies') return /^[a-z][a-z0-9-]*$/.test(value)
   return value.split('/').every(part =>
     /^[a-zA-Z0-9_.-]+$/.test(part) && part !== '.' && part !== '..')
 }
 
-export function selection({files = [], tasks = []} = {}) {
-  for (const [key, values] of Object.entries({files, tasks})) {
+export function selection({files = [], tasks = [], technologies = []} = {}) {
+  for (const [key, values] of Object.entries({files, tasks, technologies})) {
     if (!Array.isArray(values) || !values.every(value => validLabel(key, value)))
       throw Error('Invalid selection: ' + key)
   }
-  return {files:new Set(files), tasks:new Set(tasks)}
+  return {files:new Set(files), tasks:new Set(tasks), technologies:new Set(technologies)}
 }
 
 export function activation(entry, mandatory = false) {
@@ -21,10 +21,11 @@ export function activation(entry, mandatory = false) {
     return mode === undefined ? undefined : {mode}
   }
   if (mandatory) throw Error('Restrictions must always be active')
-  const key = {conditional:'files', 'on-demand':'tasks'}[mode]
-  if (typeof mode !== 'string' || !['files','tasks'].includes(key) ||
-      !when || Object.keys(when).length !== 1 || !Object.hasOwn(when,key))
-    throw Error('Invalid activation or when clause')
+  const keys = Object.keys(when ?? {})
+  const key = keys[0]
+  const valid = mode === 'conditional' && ['files','technologies'].includes(key) ||
+    mode === 'on-demand' && key === 'tasks'
+  if (keys.length !== 1 || !valid) throw Error('Invalid activation or when clause')
   const values = when[key]
   if (!Array.isArray(values) || !values.length || new Set(values).size !== values.length ||
       !values.every(value => validLabel(key,value))) throw Error('Invalid when.' + key)

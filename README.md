@@ -26,13 +26,15 @@ Keep generated files separate from inputs. Never publish private session instruc
 Run `npm ci` once with Node.js 22 or later. From the repository root, try:
 
 ```sh
+./cli/harness.mjs detect
+./cli/harness.mjs compose --auto
 ./cli/harness.mjs compose --profile coding
 ./cli/harness.mjs compose --profile coding --file go.mod --intent commit
 ./cli/harness.mjs explain checks.depth --private
 ./cli/harness.mjs conflicts --project examples/project
 ```
 
-See [activation](docs/activation.md) for selective composition and the [command guide](cli/README.md) for session options, JSON and exit codes.
+See [technology detection](docs/detection.md) for monorepos, [activation](docs/activation.md) for selective composition and the [command guide](cli/README.md) for session options, JSON and exit codes.
 
 ## Verification
 
