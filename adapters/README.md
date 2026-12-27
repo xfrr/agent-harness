@@ -1,5 +1,7 @@
 # Native instruction adapters
 
+See [progressive native loading](../docs/native-loading.md) for opt-in skills, path rules and cleanup.
+
 Use the CLI from the harness checkout. The commands below target an existing consumer
 directory. Initialization is optional and creates a missing .harness/config.yaml
 with the coding profile. Existing configuration is preserved.

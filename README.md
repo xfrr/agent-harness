@@ -21,6 +21,13 @@ The [example project](examples/project/.harness/project.md) and its
 [configuration](examples/project/.harness/config.yaml) illustrate consumer inputs.
 Keep generated files separate from inputs. Never publish private session instructions.
 
+## Native loading
+
+This checkout uses [progressive native loading](docs/native-loading.md).
+Run `./cli/harness.mjs sync --project .` after source changes. The base files
+retain restrictions and shared defaults. Clients discover specialized skills
+when relevant. Existing consumers keep full mode unless configured otherwise.
+
 ## CLI
 
 Run `npm ci` once with Node.js 22 or later. From the repository root, try:
@@ -47,5 +54,5 @@ npm test
 ```
 
 The tests cover the engine, front matter, a reference model and the [native file adapters](adapters/README.md).
-Live agent verification, permission enforcement, automatic
+Live task selection across clients, permission enforcement, automatic
 memory storage and periodic reviews remain pending.

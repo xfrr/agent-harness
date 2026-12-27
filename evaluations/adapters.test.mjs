@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(),'native-'))
@@ -90,4 +90,134 @@ test('explicit personal opt-in and configuration directory overrides',t=>{
   assert.equal(run('sync','--user','--project',project,'--agent','gemini').status,2)
   assert.equal(run('sync','--private').status,2)
   assert.ok(!existsSync(join(project,'CLAUDE.md')))
+})
+
+test('progressive mode delivers every applicable rule once per client and retains restrictions', t=>{
+  const {run,project,prefs} = fixture(t)
+  assert.equal(run('init','--progressive').status,0)
+  writeFileSync(prefs,'invalid private preferences')
+  const baseline = JSON.parse(run('compose','--auto','--json').stdout)
+  const full = JSON.parse(run('compose','--json').stdout)
+  const restrictions = full.rules.filter(r => r.strategy === 'restrict')
+  assert.equal(restrictions.length,11)
+  assert.equal(run('sync','--dry-run').status,0)
+  assert.ok(!existsSync(join(project,'.agents')))
+  const sync = run('sync')
+  assert.equal(sync.status,0,sync.stderr)
+  const topics = ['architecture','documentation','git','refactoring','performance','observability']
+  const headings = text => [...text.matchAll(/^## (.+)$/gm)].map(m=>m[1]).sort()
+  for (const file of ['AGENTS.md','CLAUDE.md','GEMINI.md','.github/copilot-instructions.md']) {
+    const base = read(join(project,file))
+    assert.deepEqual(headings(base),baseline.rules.map(r=>r.id).sort())
+    for (const r of restrictions) assert.ok(base.includes(r.active[0]))
+    const folder = file==='CLAUDE.md' ? '.claude' : '.agents'
+    const skills = topics.map(topic=>{
+      const name = 'harness-' + topic
+      const text = read(join(project,folder,'skills',name,'SKILL.md'))
+      assert.ok(text.startsWith('---\nname: '+name+'\ndescription: '))
+      assert.ok(text.includes('\n---\n'))
+      return text
+    })
+    const combined = [base,...skills].join('\n')
+    assert.doesNotMatch(combined,/PRIVATE_CANARY|invalid private preferences/)
+    assert.deepEqual(headings(combined),full.rules.map(r=>r.id).filter(id=>id!=='dependencies.go').sort())
+  }
+  assert.equal(run('sync').stdout.trim(),'Up to date')
+  assert.equal(run('doctor').status,0)
+})
+
+test('Go evidence routes native rules and skills, obsolete outputs require explicit pruning', t=>{
+  const {project,run} = fixture(t)
+  run('init','--progressive')
+  const marker = join(project,'go.mod')
+  writeFileSync(marker,'module example.test/api')
+  assert.equal(run('sync').status,0)
+  const go = join(project,'.agents/skills/harness-go/SKILL.md')
+  assert.match(read(go),/go-cqrsify/)
+  assert.match(read(join(project,'.claude/rules/harness-go.md')),/^---\npaths:[\s\S]*go-cqrsify/)
+  assert.match(read(join(project,'.cursor/rules/harness-go.mdc')),/alwaysApply: false/)
+  assert.match(read(join(project,'.github/instructions/harness-go.instructions.md')),/^---\napplyTo:/)
+  rmSync(marker)
+  assert.equal(run('check').status,1)
+  assert.equal(run('sync').status,2)
+  assert.equal(run('sync','--prune','--dry-run').status,0)
+  assert.ok(existsSync(go))
+  assert.equal(run('sync','--prune').status,0)
+  assert.ok(!existsSync(go))
+  assert.equal(run('check').status,0)
+})
+
+test('progressive skills respect project overrides and refuse user edits before writing', t=>{
+  const {project,run} = fixture(t)
+  run('init','--progressive')
+  writeFileSync(join(project,'.harness/project.md'),`---
+version: 1
+rules:
+  git.message: {scope: artifacts, strategy: override}
+---
+# Project
+## git.message
+Only the project format.
+`)
+  assert.equal(run('sync','--agent','claude').status,0)
+  assert.ok(!existsSync(join(project,'.agents')))
+  const skill = join(project,'.claude/skills/harness-git/SKILL.md')
+  assert.doesNotMatch(read(skill),/## git.message/)
+  assert.match(read(join(project,'CLAUDE.md')),/Only the project format/)
+  writeFileSync(skill,read(skill)+'personal edit')
+  assert.equal(run('sync').status,2)
+  assert.ok(!existsSync(join(project,'AGENTS.md')))
+  assert.match(read(skill),/personal edit/)
+})
+
+test('unmanaged skills and linked paths cannot be overwritten',t=>{
+  const {project,home,run} = fixture(t)
+  run('init','--progressive')
+  const path = join(project,'.agents/skills/harness-git')
+  mkdirSync(path,{recursive:true})
+  const skill = join(path,'SKILL.md')
+  writeFileSync(skill,'existing user skill')
+  assert.equal(run('sync').status,2)
+  assert.equal(read(skill),'existing user skill')
+  symlinkSync(home,join(project,'.claude'))
+  assert.equal(run('sync','--agent','claude').status,2)
+  assert.ok(!existsSync(join(home,'skills')))
+})
+
+test('existing full projects keep the original layout until opted in', t=>{
+  const {project,run} = fixture(t)
+  run('init')
+  run('sync')
+  assert.match(read(join(project,'AGENTS.md')),/## git.message/)
+  assert.ok(!existsSync(join(project,'.agents')))
+  writeFileSync(join(project,'.harness/config.yaml'),'version: 1\nprofile: coding\ndistribution: progressive\n')
+  assert.equal(run('sync').status,0)
+  assert.doesNotMatch(read(join(project,'AGENTS.md')),/## git.message/)
+  assert.equal(run('check').status,0)
+})
+
+test('progressive mode retains a rule requiring two distinct intents', t=>{
+  const {project,run} = fixture(t)
+  run('init','--progressive')
+  const git = join(project,'../harness/profiles/coding/modules/git.md')
+  writeFileSync(git,read(git).replace('tasks: [git, review]', 'tasks: [security]'))
+  const result = run('sync','--agent','codex')
+  assert.equal(result.status,0,result.stderr)
+  const skill = read(join(project,'.agents/skills/harness-git/SKILL.md'))
+  assert.match(skill,/## git.review\n\nApplies to .*review \+ security/)
+})
+
+test('custom task rules cannot introduce executable substitutions in skill content',t=>{
+  const {project,run} = fixture(t)
+  run('init','--progressive')
+  writeFileSync(join(project,'.harness/project.md'),`---
+version: 1
+rules:
+  example.review: {scope: engineering, strategy: merge, activation: on-demand, when: {tasks: [review]}}
+---
+# Example
+## example.review
+!\`echo placeholder\``)
+  assert.equal(run('sync').status,2)
+  assert.ok(!existsSync(join(project,'AGENTS.md')))
 })

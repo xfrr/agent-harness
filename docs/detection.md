@@ -71,7 +71,7 @@ basenames and valid project-relative labels. A marker under a directory containi
 spaces still contributes its basename and technology. The current coding profile
 uses go.mod or go.work for Go. Other technologies are available to custom rules.
 
-Detection is session-only. Compose, explain and conflicts accept --auto with
+Session selectors stay separate from [progressive sync](native-loading.md), which detects shared project markers independently. Compose, explain and conflicts accept --auto with
 explicit file and intent labels. Explicit file labels supplement file matching
 without inventing detected technologies. Detect itself accepts an intent but
 rejects synthetic files, task documents and private preferences. Full composition

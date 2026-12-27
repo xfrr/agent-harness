@@ -72,9 +72,60 @@ function resolveRule(id, candidates) {
   return {id, scope, strategy, reasons:[...reasons], active:[...active], candidates}
 }
 
+function projectConfig(project, composition, profiles) {
+  const config = read(project, composition.project_config, true)
+  if (config === undefined) return {}
+  const data = parse(config, {maxAliasCount:0})
+  if (data?.version !== 1 || !profiles.includes(data.profile) ||
+      Object.keys(data).some(key => !['version','profile','distribution'].includes(key)) ||
+      (data.distribution !== undefined && !['full','progressive'].includes(data.distribution)))
+    throw Error('Invalid project configuration')
+  return data
+}
+
+// Resolve each supported intent with the same priority and conditions as compose.
+// Only the contributions absent from the baseline belong in native skills.
+function supplements(groups, selected, baseline) {
+  const deferred = []
+  for (const [id, entries] of groups) {
+    const base = baseline.get(id)
+    if (base.strategy === 'restrict') continue
+    const combinations = new Map()
+    for (const {moduleGate,ruleGate} of entries) {
+      const tasks = [moduleGate,ruleGate].filter(g => g?.key === 'tasks')
+      if (!tasks.length) continue
+      // An explicit session can meet two independent gates with two labels.
+      for (const outer of tasks[0].values) {
+        for (const inner of tasks[1]?.values ?? [outer]) {
+          const pair = [...new Set([outer,inner])].sort()
+          combinations.set(pair.join(' + '),pair)
+        }
+      }
+    }
+    const extra = new Map()
+    const ordered = [...combinations].sort((a,b) => a[1].length - b[1].length)
+    for (const [label,labels] of ordered) {
+      const context = {...selected, tasks:new Set(labels)}
+      const resolved = resolveRule(id, entries.map(e => ({
+        ...e, ...decide(e.moduleGate,e.ruleGate,e.strategy,context)
+      })))
+      for (const body of resolved.active) {
+        if (base.active.includes(body)) continue
+        const winner = resolved.candidates.find(e => e.enabled && e.body === body)
+        if (!extra.has(body)) extra.set(body,{id,body,source:winner.source,
+          replaces:base.strategy === 'override' && base.active.length > 0, tasks:[]})
+        const activeTasks = extra.get(body).tasks
+        if (!labels.some(t => activeTasks.includes(t))) activeTasks.push(label)
+      }
+    }
+    deferred.push(...extra.values())
+  }
+  return deferred
+}
+
 export function compose({
   root = import.meta.dirname + '/..', project = '.', profile, personal = false,
-  task, context, auto = false, scope
+  task, context, auto = false, scope, native = false
 } = {}) {
   const manifest = parse(read(root,'harness.yaml'))
   const c = manifest.composition
@@ -85,14 +136,12 @@ export function compose({
       !c.policies.length || !c.defaults.length) throw Error('Invalid composition manifest')
   project = resolve(project)
   if (!statSync(project).isDirectory()) throw Error('Expected project directory')
-  const config = read(project,c.project_config,true)
-  if (config !== undefined) {
-    const data = parse(config)
-    if (data?.version !== 1 || Object.keys(data).sort().join() !== 'profile,version' ||
-        !manifest.profiles.includes(data.profile)) throw Error('Invalid project configuration')
-    profile ??= data.profile
-  }
-  const scan = auto || scope !== undefined
+  if (native && (personal || task !== undefined || context || auto || scope !== undefined || profile !== undefined))
+    throw Error('Native distribution requires shared project inputs')
+  const config = projectConfig(project,c,manifest.profiles)
+  profile ??= config.profile
+  const progressive = native && config.distribution === 'progressive'
+  const scan = progressive || auto || scope !== undefined
   if (scan) profile ??= 'coding'
   if (profile !== undefined && !manifest.profiles.includes(profile)) throw Error('Unknown profile')
   const detection = scan ? detect(project, scope) : undefined
@@ -111,7 +160,9 @@ export function compose({
       if (!groups.has(id)) groups.set(id,[])
       const {gate, ...definition} = rule
       const decision = decide(moduleGate, gate, rule.strategy, selected)
-      groups.get(id).push({...definition, layer, source:source + '#' + id, ...decision})
+      const entry = {...definition, layer, source:source + '#' + id, ...decision}
+      if (progressive) Object.assign(entry, {moduleGate,ruleGate:gate})
+      groups.get(id).push(entry)
     }
   }
   for (const layer of c.precedence_high_to_low) {
@@ -130,5 +181,8 @@ export function compose({
   const traces = [...groups].map(([id,entries]) => resolveRule(id,entries))
   const rules = traces.filter(rule => rule.active.length)
   const conflicts = traces.filter(rule => rule.reasons.length)
-  return {profile, rules, conflicts, traces, detection}
+  const result = {profile, rules, conflicts, traces, detection}
+  if (progressive && !conflicts.length)
+    result.deferred = supplements(groups,selected,new Map(traces.map(r => [r.id,r])))
+  return result
 }

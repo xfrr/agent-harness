@@ -12,7 +12,7 @@ lowercase letters, digits, underscores and hyphens. Keep files under the profile
 directory. Symlinks and missing files are rejected. Consumer projects still select
 profile: coding. No consumer configuration changes are required.
 
-Default composition and native sync still include every module. For session-specific
+Full mode includes every module. This checkout uses [progressive sync](native-loading.md). For session-specific
 output, use [activation selectors](activation.md). Marking a module as conditional
 does not remove restrictions or explicitly always-active rules inside it.
 

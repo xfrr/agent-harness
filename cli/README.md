@@ -1,5 +1,7 @@
 # Harness CLI
 
+See [progressive native loading](../docs/native-loading.md) for opt-in skills, path rules and cleanup.
+
 Run `npm ci` in the harness checkout. Use `./cli/harness.mjs` there or the
 absolute path from a consumer directory. The package also exposes a `harness`
 binary when installed. No global installation is needed.

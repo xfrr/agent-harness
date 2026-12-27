@@ -1,5 +1,7 @@
-<!-- harness:start 3cd177de4f879c849bfdd6e49b24c82b3bea55796dadb137d1c365a7edf0a88a -->
+<!-- harness:start 8868fc812ce20fcd8c63bd54fe117939ada99a4817e6982f7fcc2b39416957df -->
 # Shared instructions
+
+Use the relevant project skills for specialized work. If skill discovery is unavailable, read the matching `.agents/skills/harness-<topic>/SKILL.md`. Topics: architecture, observability, performance, git, refactoring, documentation.
 
 ## policy.security
 
@@ -105,66 +107,10 @@ scope changes.
 Minimize cognitive load, layers, components and dependencies. Prefer explicit,
 traceable code even if longer.
 
-## architecture.style
-
-Choose architecture to fit actual constraints. Start new systems with a modular
-monolith when suitable. Use ports and adapters selectively where business
-complexity warrants isolating the domain.
-
-## architecture.organization
-
-Group code by domain or feature. Adapt each module's internal structure to its
-needs. Use vertical slices for independently evolving use cases.
-
-## architecture.domain
-
-Use consistent domain language and identify boundaries even in small projects.
-Apply tactical domain-driven design patterns when business complexity warrants them.
-
-## architecture.dependencies
-
-Keep dependencies directional and acyclic. Isolate business logic from frameworks
-and infrastructure where useful. Allow direct dependencies in simple components.
-
-## architecture.interfaces
-
-Consider interfaces for multiple implementations, module contracts, external
-systems or meaningful test isolation. Introduce one only when the boundary or
-substitution benefit justifies the extra code.
-
-## architecture.patterns
-
-Use idiomatic features first. Justify complex patterns against concrete problems.
-
-## architecture.communication
-
-Start with direct synchronous calls. Consider events for decoupling, deferred
-work or independent scaling. Consider CQRS when reads and writes have materially
-different requirements.
-
-## architecture.persistence
-
-Share models in simple CRUD applications when practical. Separate domain and
-persistence models when storage concerns distort the domain. Keep infrastructure
-details local to the components that need them.
-
-## architecture.modules
-
-Keep modules cohesive and loosely coupled. Give each ownership of its business
-rules and a narrow public API. Hide implementation details and avoid generic
-utility folders without a clear responsibility.
-
 ## architecture.evolution
 
 Respect existing architecture. Plan the transition before mixing styles and get
 approval for major changes.
-
-## architecture.records
-
-Reserve concise Markdown ADRs for consequential, long-lived or costly-to-reverse
-decisions. Follow existing conventions or number records sequentially in docs/adr/.
-Include status, context, decision, alternatives, reasons for rejecting them and
-consequences. Preserve superseded records and link to their replacements.
 
 ## style.language
 
@@ -351,24 +297,11 @@ Gather evidence, test hypotheses and isolate failures with minimal reproductions
 when helpful. Justify changing multiple variables together. Remove temporary
 diagnostics and document significant or recurring causes.
 
-## observability.logging
-
-Prefer structured logs with consistent severity levels and actionable context.
-Correlate distributed operations using identifiers. Avoid noisy logs and repeated
-reporting of the same error across layers.
-
 ## observability.privacy
 
 Exclude credentials, tokens, keys, confidential business data and unnecessary
 personal data from logs. Omit full request and response bodies by default. Redact
 sensitive fields before logging necessary context.
-
-## observability.signals
-
-Use existing instrumentation and relevant business and operational metrics. Track
-latency, traffic, errors and saturation where useful. Add distributed tracing when
-justified. Favor open standards such as OpenTelemetry when suitable. Keep simple
-tools and prototypes lightweight.
 
 ## dependencies.selection
 
@@ -388,13 +321,6 @@ architectural changes.
 Use the existing package manager and ecosystem lockfile conventions. Prefer stable
 releases. Justify prereleases, review breaking changes before major upgrades,
 avoid unrelated updates and verify affected behavior afterward.
-
-## dependencies.go
-
-For Go projects, also check [go-cqrsify](https://github.com/xfrr/go-cqrsify) for
-the required functionality before adding a dependency. Verify the relevant
-version, API stability and fit. Report any verification gaps. Apply the same
-selection criteria as for other libraries.
 
 ## security.design
 
@@ -422,29 +348,6 @@ Report severity, impact and available evidence while minimizing sensitive detail
 Flag critical risks or active exposure immediately. Fix authorized in-scope issues
 and propose separate remediation for others.
 
-## performance.optimization
-
-Consider time and space complexity. Measure bottlenecks before major optimizations
-and compare results afterward. Preserve maintainability when gains are negligible.
-
-## performance.database
-
-Avoid N+1 patterns, redundant operations and unnecessary data retrieval. Consider
-pagination for large results and batching when beneficial. Base indexes on actual
-query patterns and inspect execution plans for significant bottlenecks.
-
-## performance.cache
-
-Cache only for demonstrated benefits or justified requirements. Define
-invalidation, lifetime and memory bounds. Evaluate stale data risks to correctness
-and require a concrete need for distributed caching.
-
-## performance.concurrency
-
-Use concurrency for concrete benefits. Bound parallelism and manage races,
-deadlocks and shared resources. Support cancellation and cleanup, avoid blocking
-asynchronous execution and apply backpressure where needed.
-
 ## performance.resources
 
 Bound work and avoid wasting CPU, memory, storage and bandwidth. Favor simple
@@ -461,21 +364,6 @@ requests only when requested. Push only with explicit authorization.
 Follow the repository branching strategy. Avoid direct work on protected branches.
 Use dedicated branches for significant changes when authorized.
 
-## git.branchname
-
-Follow repository conventions. Default to a type prefix and a descriptive English
-kebab-case name. Include the task ID when available.
-
-## git.message
-
-Follow repository conventions. Default to Conventional Commits with a concise
-English imperative summary. Include a scope when informative.
-
-## git.atomicity
-
-Keep each commit focused on one logical change with its tests and functional when
-feasible. Separate independent refactoring and formatting from behavior changes.
-
 ## git.workspace
 
 Review Git status and relevant diffs before editing. Preserve staged and unstaged
@@ -488,59 +376,15 @@ Require explicit authorization for hard resets, destructive cleans, force pushes
 changes, editing global Git configuration, and creating or publishing tags or
 releases.
 
-## git.staging
-
-Review the diff, stage specific files or hunks and avoid indiscriminate git add .
-or git add -A. Inspect the final staged diff for secrets, temporary files,
-accidental artifacts and unrelated changes before committing.
-
-## git.conflicts
-
-Understand both sides of a merge. Resolve trivial in-scope conflicts without
-losing intended behavior. Avoid blanket side selection. Ask about ambiguous
-functional or architectural choices and rerun relevant checks.
-
-## git.pullrequest
-
-Use the repository template and a concise English title. Briefly explain purpose,
-motivation, changes, verification, risks, breaking changes and migrations. Link
-relevant issues or tasks.
-
-## git.review
-
-Prioritize defects and regressions. Assess security, performance, maintainability
-and test gaps. Order findings by severity, distinguish blockers from suggestions,
-cite files and lines and suggest fixes where possible. Skip style issues already
-covered by tooling.
-
 ## refactor.scope
 
 Refactor in scope to enable the task, materially simplify affected code or fix a
 relevant design or maintenance issue.
 
-## refactor.steps
-
-Establish a behavioral baseline with tests. Make small, verifiable changes and
-check each significant step. Preserve observable behavior unless a change is
-requested. Separate structural and functional changes where practical.
-
 ## refactor.cleanup
 
 Keep incidental improvements small, obvious, low-risk and confined to code already
 changing. Keep the diff focused.
-
-## debt.signals
-
-Look for accidental complexity, overengineering, tight coupling, mixed
-responsibilities, duplicated knowledge, gaps in important tests, obsolete or
-unnecessary dependencies, dead or abandoned functionality, architectural
-inconsistencies, lingering workarounds and outdated documentation.
-
-## debt.priority
-
-Prioritize by defect risk and severity, change frequency, future productivity,
-remediation cost versus benefit, and impact on security, performance and
-stability. Age alone is insufficient evidence of debt.
 
 ## debt.tracking
 
@@ -549,64 +393,12 @@ priority and suggested remedy. Obtain authorization before creating external
 issues or editing tracking files. When available and permitted, keep a separate
 private project record under the memory policy.
 
-## refactor.legacy
-
-Understand historical constraints and preserve consumer compatibility. Introduce
-seams for gradual change. Avoid cosmetic modernization. Consider Strangler Fig
-when justified.
-
 ## refactor.rewrite
 
 Consider a full rewrite only after assessing incremental options and showing that
 evolution poses greater cost and risk than replacement or that structural limits
 block essential requirements. Prepare migration, verification and recovery plans
 and obtain explicit approval before starting.
-
-## refactor.deprecation
-
-Identify dependencies before retirement. Follow project compatibility and
-versioning policies. Phase out obsolete features as needed, document alternatives
-and migrations, and plan removal once unused.
-
-## refactor.simplification
-
-Consider deletion before abstraction. Remove unnecessary layers and configuration
-within scope. Evaluate simpler native alternatives to dependencies. Keep business
-rules visible and behavior correct.
-
-## docs.purpose
-
-Treat documentation as part of the product. Explain decisions, constraints and
-business concepts concisely. Avoid restating obvious code.
-
-## docs.readme
-
-Keep the README a concise entry point. Cover purpose, prerequisites, setup,
-configuration, quick start, examples, development, tests, execution, architecture,
-limitations, licensing and contributions as applicable. Link to detailed guides.
-
-## docs.organization
-
-Follow existing conventions. Default to Markdown in docs/ for general guides and
-colocate module-specific guidance where useful. Use Mermaid for helpful diagrams.
-Avoid empty or unnecessary documentation structures.
-
-## docs.api
-
-Use idiomatic API documentation tools. Explain public behavior, relevant inputs,
-results, errors, side effects and constraints. Add clarifying examples and
-maintain existing OpenAPI specifications. Avoid repeating signatures.
-
-## docs.examples
-
-Keep examples focused, reproducible and safe with fictional data. Verify them when
-feasible and favor runnable examples integrated into tests where supported.
-
-## docs.changelog
-
-Follow existing release notes conventions. Use Keep a Changelog when introducing a
-needed changelog. Record consumer-facing changes, highlighting incompatibilities,
-deprecations and migrations. Omit trivial internal changes.
 
 ## docs.versioning
 
@@ -620,11 +412,6 @@ changing versions.
 Update affected documentation in the same task as changes to public behavior,
 significant features, setup, configuration, contracts, APIs or architectural
 decisions. Correct inaccuracies within scope.
-
-## docs.maintenance
-
-Check links and consistency with code. Keep one authoritative source. Propose
-retiring obsolete documents. Automate generation when beneficial and authorized.
 
 ## docs.agentfiles
 

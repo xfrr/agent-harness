@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util'
-import { dirname, join, resolve, parse as pathInfo } from 'node:path'
-import { lstatSync, mkdirSync, writeFileSync, statSync, realpathSync } from 'node:fs'
+import { dirname, join, resolve, parse as pathInfo, sep } from 'node:path'
+import { lstatSync, mkdirSync, writeFileSync, readdirSync, unlinkSync, statSync, realpathSync } from 'node:fs'
 import { parse } from 'yaml'
+import { distribution, owned } from '../adapters/progressive.mjs'
 import { adapters, userRoot } from '../adapters/index.mjs'
 import { compose, read as input } from './engine.mjs'
 import { instructions } from './metadata.mjs'
@@ -15,12 +16,6 @@ function personal() {
   const c = manifest().composition
   const prefs = instructions(input(root,c.personal),'personal',c.scopes)
   return '# Personal preferences\n\n' + render([...prefs].map(([id,r])=>[id,r.body]))
-}
-
-function shared(project) {
-  const {rules,conflicts} = compose({project})
-  if (conflicts.length) throw Error('Resolve composition conflicts before syncing')
-  return '# Shared instructions\n\n' + render(rules.map(r=>[r.id,r.active.join('\n\n')]))
 }
 
 function directory(path) {
@@ -42,39 +37,85 @@ function checkUserRoot(path) {
   }
 }
 
-function apply(files,cmd,dry,user) {
+function destination(dir, relative) {
+  let parent = dir
+  for (const part of relative.split(sep).slice(0,-1)) {
+    if (!part || part === '..' || part === '.') throw Error('Invalid destination')
+    parent = join(parent,part)
+    directory(parent)
+  }
+  return join(dir,relative)
+}
+
+// Only consider generated files belonging to the selected native destinations.
+function staleFiles(dir,names,files) {
+  const paths = new Set()
+  const roots = new Set()
+  for (const name of names) {
+    const {skills,goRule} = adapters[name]
+    if (goRule) paths.add(goRule)
+    roots.add(skills)
+  }
+  for (const folder of roots) {
+    const path = destination(dir,folder)
+    directory(path)
+    if (!lstatSync(path,{throwIfNoEntry:false})) continue
+    for (const entry of readdirSync(path)) {
+      if (/^harness-[a-z0-9-]+$/.test(entry)) paths.add(join(folder,entry,'SKILL.md'))
+    }
+  }
+  for (const path of paths) {
+    const file = destination(dir,path)
+    if (files.has(file)) continue
+    const text = read(file)
+    if (text?.includes('<!-- harness:generated ')) files.set(file,{remove:true})
+  }
+}
+
+function apply(files,cmd,dry,user,prune) {
   const changes = []
-  for (const [file,body] of files) {
+  for (const [file,{body,generated,remove}] of files) {
     directory(dirname(file))
     const old = read(file)
+    if ((generated || remove) && old !== null && !owned(old))
+      throw Error('Unmanaged or edited native file: ' + file)
     if (old?.includes('<!-- harness:start') && old.includes(user ? '# Shared instructions' : '# Personal preferences'))
       throw Error('Refusing to switch the audience of a managed block')
-    const next = cmd === 'init' ? old ?? body : merge(old ?? '',body,file)
+    let next
+    if (remove) next = null
+    else if (generated) next = body
+    else if (cmd === 'init') next = old ?? body
+    else next = merge(old ?? '',body,file)
     if (old !== next) changes.push({file,old,next})
     if (cmd === 'doctor' || old !== next)
-      console.log(old === next ? 'OK' : old === null ? 'Missing' : 'Changed',file)
+      console.log(remove ? 'Obsolete' : old === next ? 'OK' : old === null ? 'Missing' : 'Changed',file)
   }
   if (!changes.length) console.log('Up to date')
   if (['check','doctor'].includes(cmd)) return changes.length ? 1 : 0
   if (dry) return 0
+  if (!prune && changes.some(change => change.next === null))
+    throw Error('Obsolete generated files. Review --dry-run before sync --prune.')
   for (const {file,old,next} of changes) {
     mkdirSync(dirname(file),{recursive:true,mode:user ? 0o700 : 0o755})
     if (read(file) !== old) throw Error('File changed during sync: ' + file)
-    writeFileSync(file,next,{flag:old === null ? 'wx' : 'w',mode:user ? 0o600 : 0o644})
-    console.log('Updated',file)
+    if (next === null) unlinkSync(file)
+    else writeFileSync(file,next,{flag:old === null ? 'wx' : 'w',mode:user ? 0o600 : 0o644})
+    console.log(next === null ? 'Removed' : 'Updated',file)
   }
   return 0
 }
 
 export function runNative([cmd,...args]) {
   const {values:v} = parseArgs({args,options:{
-    project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
+    progressive:{type:'boolean'}, prune:{type:'boolean'}, project:{type:'string'}, agent:{type:'string'}, user:{type:'boolean'},
     'dry-run':{type:'boolean'}, help:{type:'boolean'}
   }})
   if (v.help) {
-    console.log('init [--project DIR] | sync/check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
+    console.log('init [--project DIR] [--progressive] | sync [--prune] | check/doctor [--agent NAME] [--project DIR | --user] | export --user --agent NAME\nUse --dry-run with init or sync.')
     return 0
   }
+  if (v.progressive && cmd !== 'init') throw Error('Use --progressive with init only')
+  if (v.prune && (cmd !== 'sync' || v.user)) throw Error('Use --prune with project sync only')
   const dry = v['dry-run']
   if (dry && !['init','sync'].includes(cmd)) throw Error('Use --dry-run with init or sync')
   if (v.agent !== undefined && !Object.hasOwn(adapters,v.agent)) throw Error('Unknown agent')
@@ -90,29 +131,32 @@ export function runNative([cmd,...args]) {
     checkUserRoot(dir)
     if (v.agent === 'codex' && read(join(dir,'AGENTS.override.md'))?.trim())
       throw Error('AGENTS.override.md shadows the user AGENTS.md')
-    files.set(join(dir,adapter.user),personal())
+    files.set(join(dir,adapter.user),{body:personal()})
   } else {
     const dir = resolve(v.project ?? '.')
     directory(dir)
     if (!statSync(dir).isDirectory()) throw Error('Invalid project directory')
     if (cmd === 'init') {
       if (v.agent !== undefined) throw Error('init is agent independent')
-      files.set(join(dir,'.harness/config.yaml'),'version: 1\nprofile: coding\n')
+      files.set(join(dir,'.harness/config.yaml'),{body:'version: 1\nprofile: coding\n' +
+        (v.progressive ? 'distribution: progressive\n' : '')})
     } else {
-      const body = shared(dir)
+      const plan = compose({project:dir,native:true})
+      if (plan.conflicts.length) throw Error('Resolve composition conflicts before syncing')
       const names = v.agent ? [v.agent] : Object.keys(adapters)
       if (names.includes('codex') && read(join(dir,'AGENTS.override.md'))?.trim())
         throw Error('Project AGENTS.override.md shadows Codex instructions')
-      for (const name of names) {
-        const a = adapters[name]
-        const file = join(dir,a.project)
+      const base = new Set(names.map(name=>adapters[name].project))
+      for (const [path,body] of distribution(plan,names)) {
+        const file = destination(dir,path)
         for (const candidate of Object.values(adapters)) {
-          if (candidate.user && join(realpathSync(dir),a.project) === join(userRoot(candidate),candidate.user))
+          if (candidate.user && join(realpathSync(dir),path) === join(userRoot(candidate),candidate.user))
             throw Error('Project overlaps user configuration')
         }
-        files.set(file,body)
+        files.set(file,{body,generated:!base.has(path)})
       }
+      staleFiles(dir,names,files)
     }
   }
-  return apply(files,cmd,dry,v.user)
+  return apply(files,cmd,dry,v.user,v.prune)
 }

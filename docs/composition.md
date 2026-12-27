@@ -18,7 +18,8 @@ and actual permissions. Markdown alone cannot enforce permissions.
 The [coding profile](coding-profile.md) groups multiple Markdown files into one layer.
 Resolve Core, profile and personal paths relative to the harness. Resolve both
 `.harness/` paths relative to the consumer root. Reject paths escaping their roots.
-A project config accepts only version 1 and one allowlisted profile identifier.
+A project config requires version 1 and one allowlisted profile identifier.
+The optional [distribution](native-loading.md) is full or progressive.
 Use the explicitly selected session profile first, then the project selection.
 With neither, omit the profile. The profile named `personal` is a domain profile,
 distinct from the private preferences layer. Never load arbitrary project paths.

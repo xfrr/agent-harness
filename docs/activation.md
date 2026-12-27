@@ -3,7 +3,7 @@
 The full profile remains the default. To preview a smaller session, pass exact
 file and task labels to the composer. The engine reads and validates all sources
 and filters individual candidates before priority resolution. Use [automatic detection](detection.md) to supply project evidence with --auto.
-Task selection stays explicit. Native files are unchanged.
+CLI task selection stays explicit. [Progressive sync](native-loading.md) compiles task labels into native skills.
 
 ## Examples
 
