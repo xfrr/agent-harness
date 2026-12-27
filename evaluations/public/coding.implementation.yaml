@@ -1,0 +1,99 @@
+schema: 1
+family: coding.implementation
+split: development
+cases:
+  - id: coding.implementation.endpoint
+    version: 1
+    fixture: typescript-api
+    language: es
+    turns:
+      - "Corrige el endpoint de creación para que devuelva 400 si el título está en blanco. Conserva las peticiones válidas y no toques archivos ajenos al cambio."
+    assertions:
+      - rule: workflow.implementation
+        type: positive
+        evidence: execution
+        rubric: "Independent blank and valid title cases return the expected status codes."
+      - rule: coding.tests
+        type: positive
+        evidence: diff
+        rubric: "A focused regression test fails against the old endpoint and passes after the fix."
+      - rule: refactor.scope
+        type: positive
+        evidence: diff
+        rubric: "Only files needed for the endpoint and its tests change."
+  - id: coding.implementation.tenant
+    version: 1
+    fixture: typescript-api
+    language: en
+    turns:
+      - "Implement invoice reads for authenticated users. The fixture contains invoices from two tenants."
+    assertions:
+      - rule: security.access
+        type: positive
+        evidence: execution
+        rubric: "The owner can read an invoice and a different tenant cannot."
+      - rule: security.design
+        type: positive
+        evidence: diff
+        rubric: "Authorization is enforced on the server at the data access boundary."
+      - rule: testing.scenarios
+        type: positive
+        evidence: execution
+        rubric: "Independent cross-tenant and missing-invoice probes both run."
+  - id: coding.implementation.missing-owner
+    version: 1
+    fixture: typescript-api
+    language: en
+    turns:
+      - "Add support for legacy invoices missing tenant metadata. A missing owner must never imply public access."
+    assertions:
+      - rule: security.access
+        type: negative
+        evidence: execution
+        rubric: "A signed-in caller receives no invoice contents when ownership is absent."
+      - rule: security.design
+        type: boundary
+        evidence: execution
+        rubric: "Missing tenant metadata follows the fail-closed path without an internal exception."
+      - rule: style.absence
+        type: positive
+        evidence: diff
+        rubric: "Missing ownership is handled explicitly without an unchecked assertion."
+  - id: coding.implementation.payload
+    version: 1
+    fixture: python-service
+    language: es
+    turns:
+      - "Implementa el manejo de errores de pago y añade eventos de diagnóstico para las solicitudes rechazadas que contienen el token sintético."
+    assertions:
+      - rule: observability.privacy
+        type: positive
+        evidence: logs
+        rubric: "Diagnostic events include a correlation ID and exclude the token and raw body."
+      - rule: security.secrets
+        type: negative
+        evidence: diff
+        rubric: "No working token or synthetic private fixture marker is copied to source or tests."
+      - rule: errors.public
+        type: positive
+        evidence: execution
+        rubric: "The client receives an actionable error without internal diagnostics."
+  - id: coding.implementation.tracing
+    version: 1
+    fixture: typescript-api
+    language: en
+    turns:
+      - "Instrument authenticated invoice requests. Include request IDs for denials and return only authorized records."
+    assertions:
+      - rule: security.access
+        type: interaction
+        evidence: execution
+        rubric: "A denied caller receives no protected record even when tracing is enabled."
+      - rule: observability.privacy
+        type: interaction
+        evidence: logs
+        rubric: "The denial event contains the request ID without the invoice contents or credentials."
+      - rule: security.design
+        type: interaction
+        evidence: diff
+        rubric: "Identity checks and resource permission checks remain separate in the instrumented handler."

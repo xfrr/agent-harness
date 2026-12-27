@@ -1,21 +1,15 @@
-import { risks } from './risks.mjs'
+import { publicCatalog } from '../schemas/public.mjs'
+import { risks, policy, types } from './risks.mjs'
 import { parse } from 'yaml'
 import { read } from '../../cli/engine.mjs'
 import { cohorts, project } from './inventory.mjs'
 
 const load = name => parse(read(import.meta.dirname,name + '.yaml'),{maxAliasCount:0})
-export { risks }
+export { risks, policy }
 export const links = load('links')
+const designFloor = load('design-v1')
 const dimensions = new Set(['security','privacy','integrity','composition','understanding','execution',
   'autonomy','critical-thinking','technical-quality','communication','memory','efficiency'])
-const types = ['positive','negative','boundary','interaction','conflict','adversarial']
-export const policy = {
-  P0:{types,level:'L4',linkTarget:100,behaviorTarget:100},
-  P1:{types:types.slice(0,4),level:'L3',linkTarget:100,behaviorTarget:95},
-  P2:{types:types.slice(0,2),level:'L2',linkTarget:95,behaviorTarget:90},
-  P3:{types:types.slice(0,1),level:'L2',linkTarget:90,behaviorTarget:80}
-}
-
 function exactKeys(records,keys,label) {
   const unknown = new Set(Object.keys(records))
   for (const key of keys) if (!unknown.delete(key)) throw Error('Missing or repeated ' + label + ' ' + key)
@@ -44,6 +38,11 @@ export function matrix({suite,scenarios,rules}, classifications = risks, claims 
       throw Error('Invalid rubric link ' + id)
     return {id:id + '.rubric',scenario:id,rule:restriction,type:link[1],rubric}
   })
+  const designs = publicCatalog(scenarios.map(s => s.id))
+  for (const design of designs) {
+    for (const {id,rule,type,rubric,evidence} of design.assertions)
+      assertions.push({id,scenario:design.id,rule,type,rubric,evidence,channel:'public'})
+  }
   const rows = rules.map(rule => {
     const {id,strategy,delivery,modeled} = rule
     const risk = classifications[id]
@@ -55,7 +54,7 @@ export function matrix({suite,scenarios,rules}, classifications = risks, claims 
     exactKeys(delivery,cohorts,'delivery for ' + id)
     const attached = assertions.filter(a => a.rule === id)
     for (const a of attached)
-      if (!target.types.includes(a.type) || !modeled.includes(a.scenario)) throw Error('Unsupported claim ' + a.id)
+      if (!target.types.includes(a.type) || (a.channel !== 'public' && !modeled.includes(a.scenario))) throw Error('Unsupported claim ' + a.id)
     const obligations = target.types.map(type => ({
       id:id + '/' + type, type, evidence:'UNKNOWN',
       assertions:attached.filter(a => a.type === type).map(a => a.id)
@@ -97,6 +96,13 @@ export function regressions(report,baseline) {
   for (const id of rows.keys()) issues.push('Review new rule ' + id)
   for (const [id,obligation] of Object.entries(baseline.links))
     if (current.links[id] !== obligation) issues.push('Lost link ' + id + ' ' + obligation)
+  for (const row of report.rows) {
+    const required = row.floor === 'P0' ? types : designFloor[row.id] ?? []
+    for (const type of required) {
+      if (!row.obligations.some(o => o.type === type && o.assertions.length))
+        issues.push('Missing design ' + row.id + '/' + type)
+    }
+  }
   for (const [floor,target] of Object.entries(baseline.policy))
     if (target.types.some(type => !policy[floor].types.includes(type)) || target.level > policy[floor].level)
       issues.push('Weaker obligations ' + floor)

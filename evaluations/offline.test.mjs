@@ -117,7 +117,7 @@ test('optional installation and a mutated candidate produce distinct CLI outcome
   assert.equal(absent.status,2)
   assert.match(JSON.parse(absent.stdout).error,/Optional Evals unavailable/)
   for (const path of ['package.json','harness.yaml','core','profiles','adapters','evaluations/graders','evaluations/engine','evaluations/schemas',
-    'evaluations/scenarios','evaluations/suites','evaluations/coverage/risks.mjs','evaluations/coverage/risks.yaml'])
+    'evaluations/scenarios','evaluations/public','evaluations/suites','evaluations/coverage/risks.mjs','evaluations/coverage/risks.yaml'])
     cpSync(join(root,path),join(dir,path),{recursive:true})
   symlinkSync(join(root,'node_modules'),join(dir,'node_modules'),'dir')
   appendFileSync(join(dir,'core/policies/security.md'),'\nSynthetic unexpected change.\n')

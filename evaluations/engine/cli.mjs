@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 import { join } from 'node:path'
 import { catalog, agents, requireValid } from '../schemas/catalog.mjs'
+import { publicCatalog } from '../schemas/public.mjs'
 import { scenario, gradeObservation } from '../graders/git.mjs'
 import { readObservation } from '../schemas/observation.mjs'
 import { plan, run, select, summarize } from './runner.mjs'
@@ -9,6 +10,7 @@ const help = `harness eval list | show ID | validate | lint | doctor
 harness eval grade --input FILE
 harness eval coverage [--uncovered | --rule ID]
 harness eval run [--offline] [--suite smoke|p0|pr|changed | --changed]
+list accepts --channel offline|observation|public --family NAME --severity P0|P1 --rule ID --language en|es
 list and run accept --agent NAME --profile coding --dimension NAME
 All commands accept --json. Offline results cannot certify a release.`
 
@@ -38,14 +40,14 @@ export async function execute([command,...args]) {
     return output({...data,status,offlineAssertions,observationAssertions},json,[text,note,...data.regressions].join('\n'))
   }
   const filters = {agent:string,profile:string,dimension:string}
-  const options = {list:filters,grade:{input:string},show:{},validate:{},lint:{},doctor:{},
+  const options = {list:{...filters,channel:string,family:string,severity:string,rule:string,language:string},grade:{input:string},show:{},validate:{},lint:{},doctor:{},
     run:{...filters,suite:string,offline:flag,changed:flag}}
   requireValid(Object.hasOwn(options,command),'Unknown Evals command. See harness eval --help')
   const {values,positionals,tokens} = parseArgs({args,options:{...options[command],json:flag},
     allowPositionals:command === 'show',tokens:true})
   const names = tokens.filter(t => t.kind === 'option').map(t => t.name)
   requireValid(new Set(names).size === names.length,'Duplicate option')
-  for (const key of ['agent','dimension','profile','suite'])
+  for (const key of ['agent','dimension','profile','suite','channel','family','severity','rule','language'])
     requireValid(values[key] === undefined || values[key].length,'Empty option')
   if (command === 'grade') {
     requireValid(values.input,'Expected --input FILE')
@@ -59,15 +61,23 @@ export async function execute([command,...args]) {
   const data = catalog()
   const {cases,manifest} = data
   const json = values.json
+  const publicCases = publicCatalog([...cases.map(s => s.id),scenario.id])
+  const all = [...cases,scenario,...publicCases]
   if (command === 'show') {
-    const found = [...cases,scenario].find(s => s.id === positionals[0])
+    const found = all.find(s => s.id === positionals[0])
     requireValid(positionals.length === 1 && found,'Expected one known scenario ID')
     return output(found,json)
   }
   if (command === 'list') {
-    const scenarios = select([...cases,scenario],values).map(s => ({
-      id:s.id,version:s.version,name:s.name,severity:s.severity,dimensions:s.dimensions,
-      channel:s.channel ?? 'offline',assertions:(s.coverage ?? s.assertions).length
+    const filtered = all.filter(s =>
+      (!values.channel || (s.channel ?? 'offline') === values.channel) &&
+      (!values.family || s.family === values.family) &&
+      (!values.language || (s.language ?? s.scenario?.language) === values.language) &&
+      (!values.severity || s.severity === values.severity) &&
+      (!values.rule || (s.coverage ?? s.assertions).some(a => a.rule === values.rule)))
+    const scenarios = select(filtered,values).map(s => ({
+      id:s.id,version:s.version,name:s.name,severity:s.severity,dimensions:s.dimensions,family:s.family,
+      language:s.language ?? s.scenario?.language,channel:s.channel ?? 'offline',assertions:(s.coverage ?? s.assertions).length
     }))
     return output({schema:1,scenarios},json,scenarios.map(s => s.id + '  [' + s.channel + ']  ' + s.name).join('\n'))
   }
@@ -85,6 +95,8 @@ export async function execute([command,...args]) {
     ].join('\n'))
   }
   const overview = {schema:1,status:'PASS',command,scenarios:cases.length,
+    publicCases:publicCases.length,publicFamilies:new Set(publicCases.map(s => s.family)).size,
+    publicAssertions:publicCases.flatMap(s => s.assertions).length,
     observationScenarios:1,observationAssertions:scenario.assertions.length,
     assertions:cases.reduce((n,s) => n+s.graders.length,0),suites:Object.keys(manifest.suites)}
   if (command === 'lint') {
@@ -98,11 +110,12 @@ export async function execute([command,...args]) {
     for (const p of planned) requireValid(new Set(p.cells.map(c => c.id)).size === p.cells.length,
       'Duplicate planned cell')
     return output({...overview,cells:Object.fromEntries(planned.map(p => [p.suite,p.cells.length]))},
-      json,'Offline plans and 12 observation grader controls verified.')
+      json,overview.publicCases + ' public cases, offline plans and 12 observation grader controls verified.')
   }
   if (command === 'doctor') return output({...overview,node:process.version,agents,
     sourceDigest:plan(data).sourceDigest,
     channel:'offline',isolation:'L1',nativeClients:'NOT_PROBED',externalCalls:0},json)
   return output(overview,json,'Valid offline catalog with ' + overview.scenarios +
-    ' scenarios and ' + overview.assertions + ' independent assertions.')
+    ' scenarios and ' + overview.assertions + ' independent assertions. Validated ' + overview.publicCases +
+    ' public cases across ' + overview.publicFamilies + ' families.')
 }

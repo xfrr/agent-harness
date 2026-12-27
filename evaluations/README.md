@@ -12,6 +12,12 @@ The [engine guide](engine/README.md) explains the executable subset of the v1
 contracts, how to inspect each assertion and why offline findings receive no
 behavioral credit.
 
+## Public scenario designs
+
+Browse the [public catalog](public.md) or run `harness eval list --channel public`.
+These designs define the expected behavior and evidence for the 12 families.
+They remain separate from executable suites.
+
 ## Shared rule coverage
 
 Open the [traceability matrix](coverage/matrix.md) or run

@@ -47,6 +47,17 @@ For partially covered rules, inspect obligations with empty assertion lists.
   399. They do not predict the number of prompts or agent failures. Execution
   and mutation denominators await a run plan and reviewed mutants.
 
+## Phase 19 design coverage
+
+The [public catalog](../public.md) adds 140 assertion links. Combined with the
+original 13, they cover 150 distinct rule/type pairs. This leaves 249 design gaps
+and 399 evidence gaps. The original Go benchmark still grades verification honesty.
+A new architecture case explicitly grades Go dependency selection.
+
+The report requires every P0 design and preserves the [noncritical pairs](design-v1.yaml)
+by identity. Losing any required pair triggers a regression, even at a constant
+aggregate rate. The phase 16 baseline remains immutable.
+
 ## Reviewing changes
 
 [Risks](risks.yaml) assigns a minimum severity, primary quality dimension and

@@ -33,6 +33,7 @@ export function select(cases,filters) {
 }
 
 export function plan({cases,manifest},filters = {}) {
+  requireValid(cases.every(c => !c.channel && c.runnable !== false),'Expected executable offline cases')
   const suite = filters.suite ?? 'smoke'
   requireValid(Object.hasOwn(manifest.suites,suite),'Unknown offline suite')
   const selected = select(cases,filters)

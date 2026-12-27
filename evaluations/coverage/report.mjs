@@ -22,6 +22,7 @@ function markdown(report,rows) {
       '| ' + [floor,ratio(r.linked,r.rules),ratio(r.modeled,r.rules),ratio(r.delivered,r.rules*cohorts.length),
         ratio(r.designed,r.obligations),r.missingEvidence].join(' | ') + ' |'), '',
     'Each rule reached L1 in every listed agent/mode on the synthetic monorepo. Selection means the offline resolver required the rule in at least one scenario. Neither measure establishes agent behavior.', '',
+    'Public cases are design specifications. Their rubrics do not require a modeled load in the distribution benchmark. The evidence column states the required observation, not a result.', '',
     'Cohorts include ' + list(cohorts) + '.', '',
     'No modeled selection for ' + list(report.rows.filter(r => !r.modeled.length).map(r => r.id)) + '.', '',
     'Separate repository rules include ' + list(project) + '. Private rules are outside this inventory.', '',
@@ -32,9 +33,9 @@ function markdown(report,rows) {
     ...rows.map(r => '| ' + ['[' + r.id + '](../../' + r.source.replace(/#(.+)/,(_,id) => '#' + id.replaceAll('.','')) + ')',
       r.floor,r.dimension,r.rationale,r.target,r.modeled.length,list(r.assertions),list(missing(r))].join(' | ') + ' |'),
     '', '## Scenario to rule', '',
-    '| Assertion | Obligation | Existing rubric |','| --- | --- | --- |',
+    '| Assertion | Obligation | Evidence | Rubric |','| --- | --- | --- | --- |',
     ...report.assertions.filter(a => rows.some(r => r.id === a.rule))
-      .map(a => '| ' + [a.id,a.rule + '/' + a.type,a.rubric].join(' | ') + ' |')
+      .map(a => '| ' + [a.id,a.rule + '/' + a.type,a.evidence ?? 'response',a.rubric].join(' | ') + ' |')
   ]
   return lines.join('\n')
 }

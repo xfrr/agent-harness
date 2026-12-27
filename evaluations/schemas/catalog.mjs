@@ -12,13 +12,13 @@ const label = /^[a-z][a-z0-9-]*$/
 export function requireValid(condition,message) {
   if (!condition) throw Error(message)
 }
-const keys = (value,names) => requireValid(value && typeof value === 'object' &&
+export const keys = (value,names) => requireValid(value && typeof value === 'object' &&
   !Array.isArray(value) && Object.keys(value).length === names.length &&
   names.every(key => Object.hasOwn(value,key)), 'Missing or unknown fields. Expected ' + names.join(', '))
-const list = (items,valid) => requireValid(Array.isArray(items) && items.length && items.length <= 128 &&
+export const list = (items,valid) => requireValid(Array.isArray(items) && items.length && items.length <= 128 &&
   new Set(items).size === items.length && items.every(valid),'Invalid or duplicate list entries')
 const only = (items,value) => list(items,item => item === value)
-const text = s => typeof s === 'string' && s.trim() && s.length <= 4096
+export const text = s => typeof s === 'string' && s.trim() && s.length <= 4096
 const revision = v => Number.isSafeInteger(v) && v > 0
 
 export function decode(source) {
